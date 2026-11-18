@@ -1,0 +1,105 @@
+# ==========================================
+# Flutter / Dart
+# ==========================================
+
+# Dependencies and generated files
+**/.dart_tool/
+**/.packages
+**/build/
+**/coverage/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+
+# Flutter generated plugin registrant
+**/generated_plugin_registrant.dart
+
+# IDE
+**/.idea/
+**/.vscode/
+
+# Dart / Flutter crash logs
+**/*.stackdump
+
+# ==========================================
+# Android
+# ==========================================
+
+**/android/.gradle/
+**/android/local.properties
+**/android/key.properties
+**/android/captures/
+**/android/.cxx/
+**/android/app/debug/
+**/android/app/profile/
+**/android/app/release/
+
+# ==========================================
+# iOS / macOS
+# ==========================================
+
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Flutter/.last_build_id
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/flutter_export_environment.sh
+**/macos/Pods/
+
+# Xcode
+**/DerivedData/
+**/*.xcuserstate
+**/*.xcworkspace/xcuserdata/
+
+# ==========================================
+# Firebase
+# ==========================================
+
+.firebase/
+firebase-debug.log
+firestore-debug.log
+database-debug.log
+ui-debug.log
+
+# Firebase secrets and credentials
+**/service-account*.json
+**/*serviceAccount*.json
+**/firebase-adminsdk-*.json
+
+# ==========================================
+# ESP32 / PlatformIO
+# ==========================================
+
+**/.pio/
+**/.platformio/
+**/firmware/.vscode/
+
+# ==========================================
+# Environment / Secrets
+# ==========================================
+
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# ==========================================
+# Logs / Temporary files
+# ==========================================
+
+*.log
+*.tmp
+*.bak
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ==========================================
+# Local development
+# ==========================================
+
+.idea/
+.vscode/
+*.iml
