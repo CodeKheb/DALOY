@@ -71,6 +71,7 @@ ui-debug.log
 **/.pio/
 **/.platformio/
 **/firmware/.vscode/
+**/secrets.h
 
 # ==========================================
 # Environment / Secrets
