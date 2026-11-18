@@ -1,0 +1,24 @@
+# test/
+
+Unit tests run with the PlatformIO Test Runner against the `esp32dev` environment.
+
+## Layout
+
+- `test/test_<name>/test_<name>.cpp` — one directory per test suite.
+  PlatformIO runs a directory as a separate test binary.
+- Keep hardware-dependent tests (WiFi, sensor timing) separate from pure logic
+  tests so the latter can run with the board disconnected where possible.
+
+## Running
+
+```bash
+cd firmware
+pio test -e esp32dev                   # full suite
+pio test -e esp32dev -f test_sensors   # a single suite
+pio test -e esp32dev --without-uploading --without-testing  # compile only
+```
+
+Add `pio test -e esp32dev -v` for verbose output.
+
+More information:
+- https://docs.platformio.org/en/latest/advanced/unit-testing/index.html

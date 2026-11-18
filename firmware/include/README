@@ -1,0 +1,23 @@
+# include/
+
+Project-wide header files for the DALOY ESP32 firmware.
+
+Anything declared here is available to every source file under `src/` and
+`lib/` via `#include "header.h"`. Keep this directory for declarations that
+are shared across modules; module-specific headers belong next to their
+source in `lib/`.
+
+## Contents
+
+| File        | Purpose                                              |
+| ----------- | ---------------------------------------------------- |
+| `header.h`  | Central include point for shared declarations, pins, and constants. |
+
+## Conventions
+
+- Header files end in `.h` and use `#pragma once`.
+- Declare, don't define: put function prototypes and `extern` constants here,
+  and their definitions in a `.cpp` file.
+- Web/WiFi credentials do **not** belong here. They live in
+  `src/web/secrets.h`, which is gitignored; copy
+  `src/web/secrets.h.example` to create it.

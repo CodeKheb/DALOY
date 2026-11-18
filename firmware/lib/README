@@ -1,0 +1,31 @@
+# lib/
+
+Project-specific (private) libraries. PlatformIO compiles each subdirectory
+into a static library and links it into the firmware. These are not published
+to the PlatformIO registry.
+
+Each library lives in its own folder with its own `.h`/`.cpp` pair, and is
+included by name from `src/` (for example `#include "ultrasonicSensor.h"`).
+Third-party libraries belong in `platformio.ini` under `lib_deps` instead.
+
+## Current libraries
+
+| Library            | Purpose                                                                                   |
+| ------------------ | ----------------------------------------------------------------------------------------- |
+| `UltrasonicSensor` | HC-SR04-style ultrasonic distance sensor driver (trigger/echo). For detecting flood depth |
+
+Expected layout:
+
+```
+lib/
+└── UltrasonicSensor/
+    ├── ultrasonicSensor.h
+    └── ultrasonicSensor.cpp
+```
+
+To add a library, create `lib/<LibraryName>/<libraryName>.h` and
+`.cpp`, then include the header from the code that uses it. The PlatformIO
+Library Dependency Finder picks it up automatically.
+
+More information:
+- https://docs.platformio.org/page/librarymanager/ldf.html
