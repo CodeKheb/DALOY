@@ -14,10 +14,12 @@ A flood-monitoring node. An ESP32 with an HC-SR04 ultrasonic sensor measures the
 distance from a fixed sensor down to the road surface, converts that to **water
 depth in cm**, and writes the reading to Firebase Realtime Database over Wi-Fi.
 A Flutter app reads those values and classifies each monitoring point as
-**Safe / Caution / Not Passable**.
+**Safe / Caution / Warning / Not Passable** — the four bands implied by the
+three cutoffs in `firebase/schema/threshold.json`.
 
 There is **no backend server**. The ESP32 is the only writer of readings; the
-app is a reader. Classification thresholds belong to the app, not the node.
+app is a reader. Classification thresholds belong to the app, not the node; the
+database only stores the current cutoff values.
 
 Pipeline: `ESP32 → Wi-Fi → Firebase RTDB → Flutter`.
 
@@ -170,7 +172,9 @@ Path tree in full:
 /devices/<nodeId>               device metadata         ← firmware does NOT write; unseeded
 /readings/<pointId>/<readingId> history, append-only    ← firmware writes
 /latestReadings/<pointId>       most recent reading     ← firmware writes
-/thresholds/current             Safe/Caution/Not Passable cutoffs ← NOT written, NOT read by firmware
+/thresholds/current             Safe/Caution/Warning/Not Passable cutoffs
+                                (firebase/schema/threshold.json)
+                                ← NOT written, NOT read by firmware
 ```
 
 Notes agents and the app team must not get wrong:
@@ -182,8 +186,41 @@ Notes agents and the app team must not get wrong:
 - `latestReadings/<pointId>` carries all five fields, including
   `sequenceNumber` and `receivedAt` — not a reduced subset.
 - RTDB is schemaless: it will **accept** a wrong shape and the app will show
-  `null`/cast errors. There is currently **no `.validate` rule** and no written
-  contract outside this file and `firebase.cpp`.
+  `null`/cast errors. There is currently **no `.validate` rule**; the only
+  shapes on record are this section, `firebase.cpp`, and the sample documents in
+  `firebase/schema/` (see §5.1).
+
+### 5.1 `firebase/schema/` — sample documents, not validators
+
+`firebase/schema/*.json` are example records, not JSON Schema and not rules.
+They are the closest thing to an app-team-owned contract, so check any payload
+change against them:
+
+| File | Path it describes | Firmware writes it? |
+|---|---|---|
+| `readings.json` | `/readings/<pointId>/<readingId>` | yes |
+| `latestReadings.json` | `/latestReadings/<pointId>` | yes |
+| `readingTelemetry.json` | one telemetry record | yes — conflict below |
+| `devices.json` | `/devices/<nodeId>` | no |
+| `monitoringPoints.json` | `/monitoringPoints/<pointId>` | no |
+| `threshold.json` | `/thresholds/current` | no |
+| `accountRoles.json` | `/accountRoles/<uid>` | no |
+
+Open conflict: `readingTelemetry.json` lists **`telemetryUUID`** and no
+`sequenceNumber`, while this firmware writes `sequenceNumber` and the rules
+harness in `firebase/security-rules-tests` both permits that field and
+**rejects unknown fields** — sending both would be denied. Which field is
+authoritative is O10; until it is answered the payload field stays as it is,
+because §5 is stable.
+
+Provisioning is not optional. The rules only authorize a device whose
+`devices/<nodeId>` has `isActive: true`, whose `authUid` matches the signed-in
+account, and whose `accountRoles/<uid>` carries `nodeId` + `pointId`. The schema
+ships `isActive: false` and placeholder UIDs, and the rules forbid an admin from
+writing those `accountRoles` fields (see the harness README), so seeding has to
+happen with rules disabled / the Admin SDK. `devices.lastSeenAt` is never
+written by this firmware; whether a device may write its own node is unverified
+(the published rules are not in the repo).
 
 ---
 
@@ -324,7 +361,7 @@ Database.push(...) then Database.set(...)   // two requests, not atomic
 
 | # | Question | Blocks | Owner |
 |---|---|---|---|
-| O1 | Safe / Caution / Not Passable thresholds in cm | App logic, and possibly `/thresholds/current` seeding | Project lead |
+| O1 | Safe / Caution / Warning / Not Passable cutoffs in cm (values are seeded in `firebase/schema/threshold.json`, unvalidated) | App logic, and ownership of `/thresholds/current` | Project lead |
 | O2 | Real `MOUNT_HEIGHT_CM` on the physical model | Every correct depth value | Hardware person |
 | O3 | Number of nodes and monitoring points for the demo | Config, contract breadth, seeding | Project lead |
 | O4 | Is `/thresholds/current` app-hardcoded or DB-driven? | Whether firmware/devops must seed it | App team |
@@ -333,6 +370,7 @@ Database.push(...) then Database.set(...)   // two requests, not atomic
 | O7 | Persist mount height / baseline and sequence counter in NVS? | §8.6 | Deferred, recommended |
 | O8 | Offline buffer for missed samples, or drop them? | Data gaps during Wi-Fi drop | Deferred for MVP |
 | O9 | Real CA certificate vs `setInsecure()` for the demo | Security posture | Deferred, accepted risk for demo |
+| O10 | `sequenceNumber` (firmware + rules tests) or `telemetryUUID` (`firebase/schema/readingTelemetry.json`)? | Any payload rename — firmware and rules must change together | Firebase owner + app team |
 
 ---
 
@@ -386,7 +424,8 @@ Database.push(...) then Database.set(...)   // two requests, not atomic
 - [ ] Add RTDB `.validate` rules for field names/types, so a wrong-shape write
       fails loudly instead of becoming `null` in Dart.
 - [ ] Notify the app team explicitly: `readingId` is opaque, `waterLevelCm` is
-      depth, `measuredAt` is ms, `latestReadings` has all five fields.
+      depth, `measuredAt` is ms, `latestReadings` has all five fields, and the
+      counter field is the one the published rules actually validate (O10).
 - [ ] Decide O5 and seed or deliberately skip the static paths.
 
 ### Phase 4 — Robustness (only if time remains before the demo)
