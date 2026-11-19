@@ -1,0 +1,12 @@
+{
+  "thresholds": {
+    "current": {
+      "version": 1,
+      "unit": "cm",
+      "safeMaxExclusiveCm": 5,
+      "cautionMaxExclusiveCm": 10,
+      "warningMaxExclusiveCm": 15,
+      "isOfficiallyValidated": false
+    }
+  }
+}

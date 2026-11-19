@@ -1,0 +1,25 @@
+{
+    "monitoringPoints": {
+        "POINT-001": {
+            "name": "Monitoring Point 1",
+            "roadName": "TBD",
+            "latitude": 0.0,
+            "longitude": 0.0,
+            "isActive": false
+        },
+        "POINT-002": {
+            "name": "Monitoring Point 2",
+            "roadName": "TBD",
+            "latitude": 0.0,
+            "longitude": 0.0,
+            "isActive": false
+        },
+        "POINT-003": {
+            "name": "Monitoring Point 3",
+            "roadName": "TBD",
+            "latitude": 0.0,
+            "longitude": 0.0,
+            "isActive": false
+        }
+    }
+}
