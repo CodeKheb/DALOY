@@ -1,0 +1,49 @@
+# DALOY Realtime Database rules tests
+
+Standalone Node.js security-rules harness for the Firebase Local Emulator Suite, `@firebase/rules-unit-testing`, and Vitest. It tests a local copy of DALOY's exact published Realtime Database rules using synthetic identities and data.
+
+## Safety boundary
+
+- The project ID is fixed to `demo-daloy-rtdb-rules-tests`, and the database emulator binds to `127.0.0.1:9000`.
+- `npm test` starts only the Realtime Database emulator. It does not initialize Firebase Admin, contact a Firebase project, or deploy rules.
+- No real user or device IDs, credentials, production project ID, or database data are used.
+- Do not run `firebase deploy` from this folder.
+- The local rules copy is ignored by Git. Handle it as private project material.
+
+## Setup
+
+Requirements: a recent Node.js, npm, and Java runtime (the Realtime Database emulator runs on Java).
+
+1. Copy the currently published rule JSON from Firebase Console → Realtime Database → Rules into `rules/database.rules.json`. Do not edit or reconstruct it. See [rules/README.md](rules/README.md).
+2. Install dependencies once with `npm install`.
+3. Run `npm test`.
+
+If the rules file is missing or invalid, the run stops before starting the emulator with a clear message. For manual emulator inspection, use `npm run emulators`; this also uses the demo project ID.
+
+Vitest prints readable test names and failure details to the terminal and writes a JSON report to `reports/results.json`.
+
+## Fixture identities
+
+The suite seeds three synthetic device identities and expected node-to-point assignments:
+
+| Synthetic device | Point | State |
+| --- | --- | --- |
+| NODE-001 | POINT-001 | Active |
+| NODE-002 | POINT-002 | Active |
+| NODE-003 | POINT-003 | Inactive |
+
+It also seeds a regular mobile user and administrator. All seeded state exists only inside the local emulator and is reset before each test.
+
+## Coverage
+
+Tests cover mobile self-registration as `user`, privilege escalation denial, mobile reads of monitoring points, current thresholds, historical readings, and latest readings, plus mobile write denials. Device tests cover inactive-device denial, active writes to each assigned point, cross-point denial, node identity spoofing, and configuration write denials. Schema cases follow the supplied rules: required `nodeId`, `waterLevelCm`, `measuredAt`, and `receivedAt`; numeric values; optional numeric `sequenceNumber`; non-negative water level; and rejection of unknown fields. History checks cover duplicate IDs and older/newer latest timestamps. Admin tests exercise reading and managing points, device configuration, and thresholds.
+
+## Rule-dependent behavior and limitations
+
+The supplied rules define `pointId` and `readingId` as database path keys, not telemetry fields. The test payloads now match those exact rules. The DALOY system specification had proposed including both IDs in the payload, so the harness explicitly checks that the supplied rules reject them as unknown fields.
+
+The supplied rules contain a device-provisioning inconsistency: `readings` and `latestReadings` authorization expects each device's `accountRoles/{uid}` to contain `nodeId` and `pointId`, but `$other` validation under `accountRoles/{uid}` rejects those fields. The emulator fixture seeds those fields with rules disabled so device authorization can be tested; a separate admin test records that a normal admin write of such a device role is denied. This means the tested device access depends on data that these rules do not let an admin write through the client API.
+
+Realtime Database rules authorize each operation; they do not transform a device write into an atomic history-plus-latest update. The suite checks history and latest paths independently. It cannot prove that application writes update both records atomically or that a client retry is idempotent.
+
+The emulator results describe only the supplied rules semantics. Inspect the Emulator Suite rule evaluation output before changing production rules.
