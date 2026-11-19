@@ -35,9 +35,12 @@ firmware/
 │   ├── daloy_config.h              Node identity, sampling, pins, mount height
 │   └── header.h                    Empty placeholder (only `#pragma once`). Unused.
 ├── lib/
-│   └── UltrasonicSensor/
-│       ├── ultrasonicSensor.h      HC-SR04 driver interface
-│       └── ultrasonicSensor.cpp    Median-of-5 ping, distance → depth
+│   ├── UltrasonicSensor/
+│   │   ├── ultrasonicSensor.h      HC-SR04 driver interface
+│   │   └── ultrasonicSensor.cpp    Median-of-5 ping, distance → depth
+│   └── UuidGenerator/
+│       ├── uuidGenerator.h         UUID v4 interface
+│       └── uuidGenerator.cpp       esp_random() → RFC 4122 v4 string
 ├── src/
 │   ├── main.cpp                    setup() + loop(): the node state machine
 │   └── web/
@@ -55,9 +58,10 @@ firmware/
 |---|---|---|
 | `include/daloy_config.h` | All tunables and pin assignments in one place: `NODE_ID`, `POINT_ID`, `SAMPLE_INTERVAL_MS`, `PIN_TRIG`, `PIN_ECHO`, `MOUNT_HEIGHT_CM`, `ULTRASONIC_SAMPLES`. | Hardcode pins or IDs elsewhere. |
 | `lib/UltrasonicSensor/*` | Owns triggering, timing, filtering, and the depth arithmetic. Returns `false` for invalid readings. | Publish from inside the driver. Touch Firebase. |
+| `lib/UuidGenerator/*` | Owns RFC 4122 v4 UUID generation for `telemetryUUID`, using the ESP32 hardware RNG. | Seed a PRNG by hand, or reuse a UUID. |
 | `src/web/server.*` | Network + time. Every blocking wait is **bounded** and returns status. `nowMs()` gives epoch ms. | Add unbounded `while (!WiFi.status())` loops. |
 | `src/web/firebase.*` | Auth lifecycle, readiness, and the single multipath write. Owns the JSON shape. | Change field names/paths without updating the contract in §5. |
-| `src/main.cpp` | Policy: when to sample, when to skip, sequence counter, logging. | Do heavy sensor/network work inline; call the modules. |
+| `src/main.cpp` | Policy: when to sample, when to skip, telemetry UUID, logging. | Do heavy sensor/network work inline; call the modules. |
 
 ### Measured build footprint (last verified build)
 
@@ -116,10 +120,12 @@ wrong, say so in the PR description rather than silently changing it.
    this library *splits* a path like `"a/b/c"` into nested JSON, which destroys
    the meaning of a path key. A PATCH to `/` with literal path keys is the only
    way to get "history + latest" in one atomic request.
-4. **`readingId` is generated on the node** as `"<measuredAt>-<sequenceNumber>"`.
-   Atomicity requires the child key to exist before the request; a Firebase
-   `push()` would be a second round trip and could land out of sync with the
-   latest-value write. Clients must treat it as **opaque**.
+4. **`readingId` is the node-generated `telemetryUUID`.** Atomicity requires the
+   child key to exist before the request; a Firebase `push()` would be a second
+   round trip and could land out of sync with the latest-value write. A UUID also
+   removes the old `"<measuredAt>-<sequenceNumber>"` reboot hazard: the counter
+   restarted at 0 and the rules deny overwriting a history child. Clients must
+   treat the ID as **opaque**.
 5. **No publish without a valid clock.** `measuredAt` comes from NTP;
    `isClockValid()` gates publishing so a 1970 timestamp is never written.
    `receivedAt` is the server-side truth for ordering regardless.
@@ -140,19 +146,19 @@ Written as **one** PATCH to `/` per sample, so history and latest are atomic:
 
 ```json
 {
-  "readings/POINT-001/1790000000123-7": {
+  "readings/POINT-001/3f8a1c2e-9b4d-4c7a-8e12-5d6f7a8b9c0d": {
     "nodeId": "NODE-001",
     "waterLevelCm": 12.34,
     "measuredAt": 1790000000123,
     "receivedAt": { ".sv": "timestamp" },
-    "sequenceNumber": 7
+    "telemetryUUID": "3f8a1c2e-9b4d-4c7a-8e12-5d6f7a8b9c0d"
   },
   "latestReadings/POINT-001": {
     "nodeId": "NODE-001",
     "waterLevelCm": 12.34,
     "measuredAt": 1790000000123,
     "receivedAt": { ".sv": "timestamp" },
-    "sequenceNumber": 7
+    "telemetryUUID": "3f8a1c2e-9b4d-4c7a-8e12-5d6f7a8b9c0d"
   }
 }
 ```
@@ -163,7 +169,7 @@ Written as **one** PATCH to `/` per sample, so history and latest are atomic:
 | `waterLevelCm` | number | **Water depth in cm** (mount height − measured distance). Not the raw distance. |
 | `measuredAt` | integer | Epoch **milliseconds** from NTP, node clock. |
 | `receivedAt` | integer | Server-side epoch **milliseconds**, resolved by RTDB from `{".sv":"timestamp"}`. |
-| `sequenceNumber` | integer | Per-boot counter, monotonically increasing, **resets on reboot**. |
+| `telemetryUUID` | string | RFC 4122 v4 UUID generated on the node with `esp_random()`. Unique per reading and across reboots; never reused. |
 
 Path tree in full:
 
@@ -184,7 +190,7 @@ Notes agents and the app team must not get wrong:
   authoritative for ordering.
 - `readingId` is opaque. Do not parse it. Do not sort by it.
 - `latestReadings/<pointId>` carries all five fields, including
-  `sequenceNumber` and `receivedAt` — not a reduced subset.
+  `telemetryUUID` and `receivedAt` — not a reduced subset.
 - RTDB is schemaless: it will **accept** a wrong shape and the app will show
   `null`/cast errors. There is currently **no `.validate` rule**; the only
   shapes on record are this section, `firebase.cpp`, and the sample documents in
@@ -200,18 +206,19 @@ change against them:
 |---|---|---|
 | `readings.json` | `/readings/<pointId>/<readingId>` | yes |
 | `latestReadings.json` | `/latestReadings/<pointId>` | yes |
-| `readingTelemetry.json` | one telemetry record | yes — conflict below |
+| `readingTelemetry.json` | one telemetry record | yes (it drives `telemetryUUID`) |
 | `devices.json` | `/devices/<nodeId>` | no |
 | `monitoringPoints.json` | `/monitoringPoints/<pointId>` | no |
 | `threshold.json` | `/thresholds/current` | no |
 | `accountRoles.json` | `/accountRoles/<uid>` | no |
 
-Open conflict: `readingTelemetry.json` lists **`telemetryUUID`** and no
-`sequenceNumber`, while this firmware writes `sequenceNumber` and the rules
-harness in `firebase/security-rules-tests` both permits that field and
-**rejects unknown fields** — sending both would be denied. Which field is
-authoritative is O10; until it is answered the payload field stays as it is,
-because §5 is stable.
+Decided (2026-11-20): `firebase/schema/readingTelemetry.json` is authoritative,
+so the node sends **`telemetryUUID`** (a v4 UUID string) and no
+`sequenceNumber`. The published rules still validate the old name and reject
+unknown fields, so **writes will be denied until the Firebase owner adds
+`telemetryUUID` to the rules** and the harness in
+`firebase/security-rules-tests` is updated to match. Do not "fix" a denial by
+sending both fields — the rules reject unknown ones.
 
 Provisioning is not optional. The rules only authorize a device whose
 `devices/<nodeId>` has `isActive: true`, whose `authUid` matches the signed-in
@@ -245,7 +252,7 @@ Syncing time....
 Time synced: 1790000000000 ms since epoch
 FirebaseClient v2.2.13
 Firebase auth OK
-SENT   waterLevelCm=12.34 measuredAt=1790000000123 seq=7 id=1790000000123-7 in 412 ms
+SENT   waterLevelCm=12.34 measuredAt=1790000000123 uuid=3f8a1c2e-9b4d-4c7a-8e12-5d6f7a8b9c0d in 412 ms
 ```
 
 Failure lines you will actually see, and what they mean:
@@ -347,8 +354,9 @@ Database.push(...) then Database.set(...)   // two requests, not atomic
    timeout, and a Wi-Fi retry adds a 10 s connect wait plus 5 s delay. At a 10 s
    sample interval this is survivable but not robust; a non-blocking redesign is
    a known follow-up, not a bug.
-6. **Nothing survives reboot.** `sequenceNumber` restarts at 0 and any
-   baseline/mount value is compiled in. No NVS usage yet.
+6. **Almost nothing survives reboot.** `telemetryUUID` is generated per reading,
+   so uniqueness no longer depends on saved state, but `MOUNT_HEIGHT_CM` is
+   compiled in and there is no NVS usage yet.
 7. **A dead sensor is invisible.** Since invalid readings are not published, a
    failed sensor looks identical to a node that is switched off. The app cannot
    distinguish them. Fixing this means a contract change (see §9).
@@ -367,10 +375,10 @@ Database.push(...) then Database.set(...)   // two requests, not atomic
 | O4 | Is `/thresholds/current` app-hardcoded or DB-driven? | Whether firmware/devops must seed it | App team |
 | O5 | Seed `/monitoringPoints` and `/devices` manually, script, or skip for MVP? | App reading empty paths | Firebase owner |
 | O6 | How to surface a sensor fault without breaking the contract (add `status` field? heartbeat?) | §8.7 | Team decision — contract change, notify app |
-| O7 | Persist mount height / baseline and sequence counter in NVS? | §8.6 | Deferred, recommended |
+| O7 | Persist mount height / baseline in NVS? (the sequence counter is gone — UUIDs are generated per reading) | §8.6 | Deferred, recommended |
 | O8 | Offline buffer for missed samples, or drop them? | Data gaps during Wi-Fi drop | Deferred for MVP |
 | O9 | Real CA certificate vs `setInsecure()` for the demo | Security posture | Deferred, accepted risk for demo |
-| O10 | `sequenceNumber` (firmware + rules tests) or `telemetryUUID` (`firebase/schema/readingTelemetry.json`)? | Any payload rename — firmware and rules must change together | Firebase owner + app team |
+| O10 | **Decided 2026-11-20: `telemetryUUID`**, schema is authoritative. Firmware renamed; rules and the rules harness must follow. | Every publish is denied until the rules accept `telemetryUUID` and drop `sequenceNumber` | Firebase owner |
 
 ---
 
@@ -405,6 +413,7 @@ Database.push(...) then Database.set(...)   // two requests, not atomic
       Email/Password auth, create one account per node.
 - [ ] Firebase owner: write rules allowing that account to write
       `/readings/**` and `/latestReadings/**`, and read `/thresholds/current`.
+      Field validation must require a **string `telemetryUUID`** (O10).
 - [ ] Add the four Firebase macros to the local `src/web/secrets.h`.
 - [ ] Flash and watch the console. Expected: `Firebase auth OK`, then a `SENT`
       line every 10 s with an RTT in the log.
@@ -425,7 +434,7 @@ Database.push(...) then Database.set(...)   // two requests, not atomic
       fails loudly instead of becoming `null` in Dart.
 - [ ] Notify the app team explicitly: `readingId` is opaque, `waterLevelCm` is
       depth, `measuredAt` is ms, `latestReadings` has all five fields, and the
-      counter field is the one the published rules actually validate (O10).
+      counter field is `telemetryUUID` (v4 string, O10).
 - [ ] Decide O5 and seed or deliberately skip the static paths.
 
 ### Phase 4 — Robustness (only if time remains before the demo)
