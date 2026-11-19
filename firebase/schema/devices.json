@@ -1,0 +1,22 @@
+{
+    "devices": {
+        "NODE-001": {
+            "pointId": "POINT-001",
+            "authUid": "DEVICE_1_FIREBASE_AUTH_UID",
+            "isActive": false,
+            "lastSeenAt": 0
+        },
+            "NODE-002": {
+            "pointId": "POINT-002",
+            "authUid": "DEVICE_2_FIREBASE_AUTH_UID",
+            "isActive": false,
+            "lastSeenAt": 0
+        },
+            "NODE-003": {
+            "pointId": "POINT-003",
+            "authUid": "DEVICE_3_FIREBASE_AUTH_UID",
+            "isActive": false,
+            "lastSeenAt": 0
+        }
+    }
+}

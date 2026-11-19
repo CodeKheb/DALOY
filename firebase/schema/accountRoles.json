@@ -1,0 +1,19 @@
+{
+    "accountRoles": {
+        "DEVICE_1_FIREBASE_AUTH_UID": {
+            "role": "device"
+        },
+        "DEVICE_2_FIREBASE_AUTH_UID": {
+            "role": "device"
+        },
+        "DEVICE_3_FIREBASE_AUTH_UID": {
+            "role": "device"
+        },
+        "MOBILE_USER_FIREBASE_AUTH_UID": {
+            "role": "user"
+        },
+        "ADMIN_FIREBASE_AUTH_UID": {
+            "role": "admin"
+        }
+    }
+}
