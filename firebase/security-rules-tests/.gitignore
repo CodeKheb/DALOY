@@ -1,0 +1,6 @@
+node_modules/
+reports/
+rules/database.rules.json
+firebase-debug.log
+ui-debug.log
+database-debug.log
