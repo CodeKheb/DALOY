@@ -1,0 +1,6 @@
+{
+  "endpoint": "{{RTDB_BASE_URL}}/accountRoles/{{AUTH_UID}}.json?auth={{ID_TOKEN}}",
+  "method": "GET",
+  "headers": {},
+  "body": null
+}

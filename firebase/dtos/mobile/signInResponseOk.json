@@ -1,0 +1,10 @@
+{
+  "kind": "identitytoolkit#VerifyPasswordResponse",
+  "localId": "{{AUTH_UID}}",
+  "email": "{{MOBILE_USER_EMAIL}}",
+  "displayName": "",
+  "idToken": "{{ID_TOKEN}}",
+  "registered": true,
+  "refreshToken": "{{REFRESH_TOKEN}}",
+  "expiresIn": "3600"
+}

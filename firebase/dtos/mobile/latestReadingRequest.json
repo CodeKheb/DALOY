@@ -1,0 +1,6 @@
+{
+  "endpoint": "{{RTDB_BASE_URL}}/latestReadings/{{POINT_ID}}.json?auth={{ID_TOKEN}}",
+  "method": "GET",
+  "headers": {},
+  "body": null
+}

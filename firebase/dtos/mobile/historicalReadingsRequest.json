@@ -1,0 +1,10 @@
+{
+  "endpoint": "{{RTDB_BASE_URL}}/readings/{{POINT_ID}}.json?orderBy=%22measuredAt%22&limitToLast={{LIMIT_TO_LAST}}&auth={{ID_TOKEN}}",
+  "method": "GET",
+  "headers": {},
+  "body": null,
+  "query": {
+    "orderBy": "\"measuredAt\"",
+    "limitToLast": "{{LIMIT_TO_LAST}}"
+  }
+}
