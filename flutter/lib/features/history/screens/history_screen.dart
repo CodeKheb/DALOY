@@ -3,12 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../config/app_colors.dart';
 import '../../../config/app_sizes.dart';
+import '../../../config/app_strings.dart';
 import '../../../config/app_typography.dart';
-import '../../../core/widgets/freshness_badge.dart';
-import '../../../core/widgets/road_condition_badge.dart';
+import '../../../core/models/monitoring_station.dart';
+import '../../../core/models/road_condition.dart';
+import '../../../core/models/data_freshness.dart';
 import '../../../data/repositories/station_repository.dart';
 
-/// Root History Screen displaying monitored stations as selectable analytics cards.
+/// History screen with linear minimalist station cards per DESIGN.md §7.4.
+/// - Line 1: Station Name (Inter Bold)
+/// - Line 2: Area / Municipality
+/// - Line 3: Passability status text (colored plain text)
+/// - Line 4 (Footer): Current water level + 24h peak (bottom-left); relative timestamp (bottom-right)
 class HistoryScreen extends ConsumerWidget {
   const HistoryScreen({super.key});
 
@@ -54,6 +60,14 @@ class HistoryScreen extends ConsumerWidget {
               }
 
               final station = stations[index - 1];
+              final isStale = station.freshness.isStale;
+
+              // Calculate peak from historical readings
+              final peakLevel = station.historicalReadings.isNotEmpty
+                  ? station.historicalReadings
+                      .map((r) => r.waterLevelCm)
+                      .reduce((a, b) => a > b ? a : b)
+                  : station.currentWaterLevelCm;
 
               return Padding(
                 padding: const EdgeInsets.only(bottom: AppSizes.cardGap),
@@ -70,74 +84,66 @@ class HistoryScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      station.name,
-                                      style: AppTypography.headlineMedium.copyWith(fontSize: 20.0),
-                                    ),
-                                    const SizedBox(height: 2.0),
-                                    Text(
-                                      station.municipality,
-                                      style: AppTypography.bodyMedium,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              RoadConditionBadge(
-                                condition: station.roadCondition,
-                                freshness: station.freshness,
-                              ),
-                            ],
+                          // --- Line 1: Station Name (Inter Bold) ---
+                          Text(
+                            station.name,
+                            style: AppTypography.headlineMedium.copyWith(
+                              fontFamily: 'Inter',
+                              fontWeight: FontWeight.bold,
+                              fontSize: 20.0,
+                            ),
+                          ),
+                          const SizedBox(height: 2.0),
+                          // --- Line 2: Area / Municipality ---
+                          Text(
+                            station.municipality,
+                            style: AppTypography.bodyMedium.copyWith(
+                              color: AppColors.textSecondary,
+                              fontFamily: 'Inter',
+                            ),
                           ),
                           const SizedBox(height: AppSizes.spaceSm),
-                          FreshnessBadge(
-                            freshness: station.freshness,
-                            lastUpdated: station.lastUpdated,
+                          // --- Line 3: Passability Status Text (colored plain text, NO capsule) ---
+                          Text(
+                            isStale ? AppStrings.freshnessStale : station.roadCondition.description,
+                            style: AppTypography.bodyMedium.copyWith(
+                              color: isStale
+                                  ? AppColors.caution
+                                  : station.roadCondition.color,
+                              fontWeight: FontWeight.w500,
+                              fontSize: 13.0,
+                            ),
                           ),
                           const SizedBox(height: AppSizes.spaceMd),
-                          const Divider(),
-                          const SizedBox(height: AppSizes.spaceSm),
+                          // --- Line 4: Footer ---
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
+                              // Bottom-Left: Current water level + 24h peak
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Current Reading',
-                                    style: AppTypography.labelSmall.copyWith(color: AppColors.textSecondary),
+                                    station.formattedWaterLevel,
+                                    style: AppTypography.telemetryLarge.copyWith(
+                                      fontFamily: 'Inter',
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 24.0,
+                                    ),
                                   ),
                                   const SizedBox(height: 2.0),
                                   Text(
-                                    station.formattedWaterLevel,
-                                    style: AppTypography.telemetryLarge.copyWith(fontSize: 22.0),
-                                  ),
-                                ],
-                              ),
-                              Row(
-                                children: [
-                                  Text(
-                                    'View Charts',
-                                    style: AppTypography.labelMedium.copyWith(
-                                      color: AppColors.primary,
-                                      fontWeight: FontWeight.bold,
+                                    'Peak: ${peakLevel.toStringAsFixed(1)} cm',
+                                    style: AppTypography.labelSmall.copyWith(
+                                      color: AppColors.textSecondary,
                                     ),
                                   ),
-                                  const SizedBox(width: 4.0),
-                                  const Icon(
-                                    Icons.arrow_forward_rounded,
-                                    size: 16.0,
-                                    color: AppColors.primary,
-                                  ),
                                 ],
                               ),
+
+                              // Bottom-Right: Relative timestamp (stale-aware)
+                              _buildTimestamp(station, isStale),
                             ],
                           ),
                         ],
@@ -149,6 +155,34 @@ class HistoryScreen extends ConsumerWidget {
             },
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildTimestamp(MonitoringStation station, bool isStale) {
+    final diff = DateTime.now().difference(station.lastUpdated);
+
+    String timeStr;
+    if (diff.inMinutes < 1) {
+      timeStr = 'Just now';
+    } else if (diff.inMinutes < 60) {
+      timeStr = '${diff.inMinutes}m ago';
+    } else if (diff.inHours < 24) {
+      timeStr = '${diff.inHours}h ${diff.inMinutes % 60}m ago';
+    } else {
+      timeStr = '${diff.inDays}d ago';
+    }
+
+    if (isStale) {
+      timeStr = '⚠️ $timeStr (Stale)';
+    }
+
+    return Text(
+      timeStr,
+      style: AppTypography.labelSmall.copyWith(
+        color: isStale ? AppColors.caution : AppColors.textSecondary,
+        fontSize: 11.0,
+        fontWeight: isStale ? FontWeight.w600 : FontWeight.w400,
       ),
     );
   }

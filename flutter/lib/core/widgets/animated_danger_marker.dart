@@ -4,7 +4,7 @@ import '../models/road_condition.dart';
 
 /// Renders map markers:
 /// - Safe: Static solid green marker with water icon
-/// - Caution & Not Passable: 1.8s expanding and fading radar pulse halo
+/// - Caution & Not Passable: 1.8s expanding and fading radar pulse halo (1.0x → 2.5x, opacity 0.6 → 0.0)
 class AnimatedDangerMarker extends StatefulWidget {
   final RoadCondition condition;
   final bool isSelected;
@@ -39,7 +39,7 @@ class _AnimatedDangerMarkerState extends State<AnimatedDangerMarker>
       CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
     );
 
-    _opacityAnimation = Tween<double>(begin: 0.65, end: 0.0).animate(
+    _opacityAnimation = Tween<double>(begin: 0.6, end: 0.0).animate(
       CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
     );
 

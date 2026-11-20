@@ -3,13 +3,13 @@ import 'app_colors.dart';
 
 /// Centralized typography system for DALOY.
 /// Alternative 1: Hybrid Academic-Utility
-/// - Serif (Times New Roman) for headings, page titles, and station names
-/// - Clean Sans-Serif for telemetry readings, timestamps, badges, and body
+/// - Serif (Inter) for headings, page titles, and station names
+/// - Clean Sans-Serif (Roboto) for telemetry readings, timestamps, badges, and body
 class AppTypography {
   AppTypography._();
 
-  static const String serifFont = 'Times New Roman';
-  static const List<String> serifFallbacks = ['Times', 'Georgia', 'serif'];
+  static const String serifFont = 'Inter';
+  static const List<String> serifFallbacks = ['sans-serif'];
 
   static const String sansFont = 'Roboto';
   static const List<String> sansFallbacks = ['Inter', 'sans-serif'];

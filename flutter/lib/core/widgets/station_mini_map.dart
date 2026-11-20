@@ -9,11 +9,13 @@ import '../models/monitoring_station.dart';
 class StationMiniMap extends StatelessWidget {
   final MonitoringStation station;
   final double height;
+  final bool showOverlay;
 
   const StationMiniMap({
     super.key,
     required this.station,
     this.height = AppSizes.miniMapHeight,
+    this.showOverlay = true,
   });
 
   @override
@@ -79,46 +81,47 @@ class StationMiniMap extends StatelessWidget {
               ),
             ),
 
-            // Top-right "Live Sensor" subtle badge
-            Positioned(
-              top: 8.0,
-              right: 8.0,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7.0, vertical: 3.0),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.9),
-                  borderRadius: BorderRadius.circular(6.0),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Colors.black12,
-                      blurRadius: 4.0,
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 6.0,
-                      height: 6.0,
-                      decoration: BoxDecoration(
-                        color: station.freshness.color,
-                        shape: BoxShape.circle,
+            // Top-right "Live Sensor" subtle badge (shown only when showOverlay is true)
+            if (showOverlay)
+              Positioned(
+                top: 8.0,
+                right: 8.0,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7.0, vertical: 3.0),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.9),
+                    borderRadius: BorderRadius.circular(6.0),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Colors.black12,
+                        blurRadius: 4.0,
                       ),
-                    ),
-                    const SizedBox(width: 4.0),
-                    Text(
-                      'Sensor Node',
-                      style: TextStyle(
-                        fontSize: 10.0,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 6.0,
+                        height: 6.0,
+                        decoration: BoxDecoration(
+                          color: station.freshness.color,
+                          shape: BoxShape.circle,
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 4.0),
+                      Text(
+                        'Sensor Node',
+                        style: TextStyle(
+                          fontSize: 10.0,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),
