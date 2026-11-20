@@ -1,0 +1,234 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
+import '../../../config/app_colors.dart';
+import '../../../config/app_sizes.dart';
+import '../../../config/app_strings.dart';
+import '../../../config/app_typography.dart';
+import '../../../core/models/monitoring_station.dart';
+import '../../../core/widgets/animated_danger_marker.dart';
+import '../../../data/repositories/station_repository.dart';
+import '../widgets/station_bottom_sheet.dart';
+
+/// Interactive Map screen displaying all monitored roadway flood sensors.
+class MapScreen extends ConsumerStatefulWidget {
+  const MapScreen({super.key});
+
+  @override
+  ConsumerState<MapScreen> createState() => _MapScreenState();
+}
+
+class _MapScreenState extends ConsumerState<MapScreen> {
+  final MapController _mapController = MapController();
+  static const LatLng _metroManilaCenter = LatLng(14.6450, 121.0350);
+  static const double _defaultZoom = 11.8;
+  static const double _focusedZoom = 15.0;
+
+  String? _lastSelectedStationId;
+
+  void _recenterOverview() {
+    _mapController.move(_metroManilaCenter, _defaultZoom);
+  }
+
+  void _focusStation(MonitoringStation station) {
+    // Dismiss any open bottom sheet so station sheets don't stack when
+    // clicking a new card from Home.
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
+    final target = LatLng(station.latitude, station.longitude);
+    _mapController.move(target, _focusedZoom);
+    StationBottomSheet.show(context, station);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final stationsAsync = ref.watch(stationsProvider);
+    final selectedStationId = ref.watch(selectedStationIdProvider);
+
+    return Scaffold(
+      body: stationsAsync.when(
+        loading: () => const Center(
+          child: CircularProgressIndicator(color: AppColors.primary),
+        ),
+        error: (err, stack) => Center(
+          child: Text('Map Error: $err'),
+        ),
+        data: (stations) {
+          // React to changes in selectedStationId so that:
+          // - Clicking a card from Home focuses that station every time.
+          // - Tapping Map in the navbar (clears selection) recenters to show all nodes.
+          if (selectedStationId != _lastSelectedStationId) {
+            _lastSelectedStationId = selectedStationId;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              if (selectedStationId != null) {
+                final station = stations.where((s) => s.id == selectedStationId).firstOrNull;
+                if (station != null) {
+                  _focusStation(station);
+                }
+              } else {
+                // Close any open modal bottom sheet before showing the overview.
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                }
+                _recenterOverview();
+              }
+            });
+          }
+
+          return Stack(
+            children: [
+              // --- Interactive OpenStreetMap Viewport ---
+              FlutterMap(
+                mapController: _mapController,
+                options: MapOptions(
+                  initialCenter: selectedStationId != null
+                      ? _getStationCoordinates(stations, selectedStationId)
+                      : _metroManilaCenter,
+                  initialZoom: selectedStationId != null ? _focusedZoom : _defaultZoom,
+                  minZoom: 9.0,
+                  maxZoom: 18.0,
+                ),
+                children: [
+                  TileLayer(
+                    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'com.daloy.floodmonitoring',
+                  ),
+                  MarkerLayer(
+                    markers: stations.map((station) {
+                      final isSelected = station.id == selectedStationId;
+                      return Marker(
+                        point: LatLng(station.latitude, station.longitude),
+                        width: 56.0,
+                        height: 56.0,
+                        child: AnimatedDangerMarker(
+                          condition: station.roadCondition,
+                          isSelected: isSelected,
+                          onTap: () {
+                            ref.read(selectedStationIdProvider.notifier).state = station.id;
+                            _focusStation(station);
+                          },
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+
+              // --- Floating Search Bar (Below Top App Bar) ---
+              Positioned(
+                left: AppSizes.screenMargin,
+                right: AppSizes.screenMargin,
+                top: AppSizes.spaceLg + 8.0,
+                child: Card(
+                  elevation: 2.0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+                  ),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+                    onTap: () => context.push('/search'),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSizes.spaceMd,
+                        vertical: AppSizes.spaceSm + 2.0,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Compact DALOY logo icon badge (without text)
+                          Container(
+                            width: 30.0,
+                            height: 30.0,
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [AppColors.primary, AppColors.primaryDark],
+                              ),
+                              borderRadius: BorderRadius.circular(8.0),
+                            ),
+                            child: const Center(
+                              child: Icon(
+                                Icons.water_drop_rounded,
+                                color: Colors.white,
+                                size: 16.0,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: AppSizes.spaceSm),
+                          Expanded(
+                            child: Text(
+                              AppStrings.searchPlaceholder,
+                              style: AppTypography.bodyMedium.copyWith(
+                                color: AppColors.textSecondary,
+                                fontSize: 13.0,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: AppSizes.spaceXs),
+                          const Icon(
+                            Icons.search_rounded,
+                            color: AppColors.textMuted,
+                            size: 18.0,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              // --- Floating Recenter Button (Bottom Right) ---
+              Positioned(
+                right: AppSizes.screenMargin,
+                bottom: AppSizes.spaceXl,
+                child: FloatingActionButton.small(
+                  backgroundColor: AppColors.surface,
+                  foregroundColor: AppColors.primary,
+                  elevation: 3.0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12.0),
+                    side: const BorderSide(color: AppColors.cardBorder, width: 1.0),
+                  ),
+                  onPressed: _recenterOverview,
+                  tooltip: 'Recenter Map',
+                  child: const Icon(Icons.my_location_rounded, size: 20.0),
+                ),
+              ),
+
+              // --- OSM Attribution in bottom left corner ---
+              Positioned(
+                left: 8.0,
+                bottom: 8.0,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.0),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.8),
+                    borderRadius: BorderRadius.circular(4.0),
+                  ),
+                  child: const Text(
+                    '© OpenStreetMap contributors',
+                    style: TextStyle(fontSize: 9.0, color: Colors.black54),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  LatLng _getStationCoordinates(List<MonitoringStation> stations, String id) {
+    final station = stations.where((s) => s.id == id).firstOrNull;
+    if (station != null) {
+      return LatLng(station.latitude, station.longitude);
+    }
+    return _metroManilaCenter;
+  }
+}
