@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../config/app_strings.dart';
-import '../config/app_theme.dart';
 import '../core/widgets/daloy_app_bar.dart';
 import '../data/repositories/station_repository.dart';
 import '../features/history/screens/history_screen.dart';
 import '../features/history/screens/station_history_detail_screen.dart';
 import '../features/home/screens/home_screen.dart';
 import '../features/map/screens/map_screen.dart';
+import '../features/search/screens/search_screen.dart';
 import '../features/settings/screens/about_screen.dart';
 import '../features/settings/screens/settings_screen.dart';
 
@@ -17,7 +17,7 @@ final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
 /// Declarative GoRouter configuration supporting bottom tab navigation and deep linking.
 final GoRouter appRouter = GoRouter(
   navigatorKey: _rootNavigatorKey,
-  initialLocation: '/home',
+  initialLocation: '/map',
   routes: [
     // --- Stateful Shell Route for Bottom Navigation ---
     StatefulShellRoute.indexedStack(
@@ -28,9 +28,9 @@ final GoRouter appRouter = GoRouter(
           bottomNavigationBar: NavigationBar(
             selectedIndex: navigationShell.currentIndex,
             onDestinationSelected: (index) {
-              // When the Map tab is tapped, clear any selected station so the
-              // map shows an overview of all nodes instead of the last focused one.
-              if (index == 1) {
+              // Map tab is default landing: clear any selected station so the
+              // map shows an overview of all nodes.
+              if (index == 0) {
                 ProviderScope.containerOf(context)
                     .read(selectedStationIdProvider.notifier)
                     .state = null;
@@ -42,14 +42,14 @@ final GoRouter appRouter = GoRouter(
             },
             destinations: const [
               NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home_rounded),
-                label: AppStrings.navHome,
-              ),
-              NavigationDestination(
                 icon: Icon(Icons.map_outlined),
                 selectedIcon: Icon(Icons.map_rounded),
                 label: AppStrings.navMap,
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.sensors_outlined),
+                selectedIcon: Icon(Icons.sensors_rounded),
+                label: AppStrings.navMonitoring,
               ),
               NavigationDestination(
                 icon: Icon(Icons.timeline_rounded),
@@ -61,22 +61,22 @@ final GoRouter appRouter = GoRouter(
         );
       },
       branches: [
-        // Tab 1: Home
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: '/home',
-              builder: (context, state) => const HomeScreen(),
-            ),
-          ],
-        ),
-
-        // Tab 2: Map
+        // Tab 1: Map (Default Landing)
         StatefulShellBranch(
           routes: [
             GoRoute(
               path: '/map',
               builder: (context, state) => const MapScreen(),
+            ),
+          ],
+        ),
+
+        // Tab 2: Monitoring (Card Feed)
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/monitoring',
+              builder: (context, state) => const HomeScreen(),
             ),
           ],
         ),
@@ -101,6 +101,11 @@ final GoRouter appRouter = GoRouter(
         final id = state.pathParameters['id'] ?? 'station-01';
         return StationHistoryDetailScreen(stationId: id);
       },
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootNavigatorKey,
+      path: '/search',
+      builder: (context, state) => const SearchScreen(),
     ),
     GoRoute(
       parentNavigatorKey: _rootNavigatorKey,

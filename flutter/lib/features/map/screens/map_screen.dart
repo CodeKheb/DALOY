@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../config/app_colors.dart';
 import '../../../config/app_sizes.dart';
+import '../../../config/app_strings.dart';
+import '../../../config/app_typography.dart';
 import '../../../core/models/monitoring_station.dart';
 import '../../../core/widgets/animated_danger_marker.dart';
 import '../../../data/repositories/station_repository.dart';
@@ -113,6 +116,71 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                     }).toList(),
                   ),
                 ],
+              ),
+
+              // --- Floating Search Bar (Below Top App Bar) ---
+              Positioned(
+                left: AppSizes.screenMargin,
+                right: AppSizes.screenMargin,
+                top: AppSizes.spaceLg + 8.0,
+                child: Card(
+                  elevation: 2.0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+                  ),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+                    onTap: () => context.push('/search'),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSizes.spaceMd,
+                        vertical: AppSizes.spaceSm + 2.0,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Compact DALOY logo icon badge (without text)
+                          Container(
+                            width: 30.0,
+                            height: 30.0,
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [AppColors.primary, AppColors.primaryDark],
+                              ),
+                              borderRadius: BorderRadius.circular(8.0),
+                            ),
+                            child: const Center(
+                              child: Icon(
+                                Icons.water_drop_rounded,
+                                color: Colors.white,
+                                size: 16.0,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: AppSizes.spaceSm),
+                          Expanded(
+                            child: Text(
+                              AppStrings.searchPlaceholder,
+                              style: AppTypography.bodyMedium.copyWith(
+                                color: AppColors.textSecondary,
+                                fontSize: 13.0,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: AppSizes.spaceXs),
+                          const Icon(
+                            Icons.search_rounded,
+                            color: AppColors.textMuted,
+                            size: 18.0,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
 
               // --- Floating Recenter Button (Bottom Right) ---

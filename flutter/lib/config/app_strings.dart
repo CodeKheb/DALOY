@@ -32,11 +32,22 @@ class AppStrings {
   static const String researchInstitution = '[Department / College / University Name]';
 
   // --- Navigation Labels ---
-  static const String navHome = 'Home';
   static const String navMap = 'Map';
+  static const String navMonitoring = 'Monitoring';
   static const String navHistory = 'History';
   static const String navSettings = 'Settings';
   static const String navAbout = 'About DALOY';
+
+  // --- Search ---
+  static const String searchPlaceholder = 'Search monitored roads...';
+  static const String searchSummaryTotal = 'Monitored';
+  static const String searchSummarySafe = 'Safe';
+  static const String searchSummaryCaution = 'Caution';
+  static const String searchSummaryImpassable = 'Impassable';
+  static const String searchSummaryStale = 'Stale';
+  static const String searchEmptyTitle = 'No results found';
+  static const String searchEmptySubtitle =
+      'Try adjusting your search or check back later for new sensor nodes.';
 
   // --- Road Conditions ---
   static const String conditionSafe = 'Safe';
