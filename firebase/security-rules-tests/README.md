@@ -46,4 +46,17 @@ The supplied rules contain a device-provisioning inconsistency: `readings` and `
 
 Realtime Database rules authorize each operation; they do not transform a device write into an atomic history-plus-latest update. The suite checks history and latest paths independently. It cannot prove that application writes update both records atomically or that a client retry is idempotent.
 
+## Uncovered behavior recorded by the hardening suite
+
+`tests/rules-hardening.test.js` pins down behavior the primary suite does not assert. A passing "allows" case there documents a gap, not an endorsement:
+
+- No upper bound on `waterLevelCm`, and no bound or freshness check on `measuredAt`/`receivedAt`.
+- `latestReadings` ordering can be poisoned: a device publishing a far-future `measuredAt` blocks every later update to that point, because new writes must be strictly newer.
+- History immutability is device-only; an administrator can overwrite or delete committed readings.
+- `devices`, `monitoringPoints`, and `thresholds` have no `.validate`, so a string `isActive` or inverted thresholds are accepted and fail silently later.
+- An administrator writing only `{ role: "device" }` to a role document drops `nodeId`/`pointId` and disables that device, which the rules then prevent provisioning again from the client.
+- Retrying a committed reading ID is denied, so device retries must generate a new ID.
+- Self-registration accepts any authenticated account with no email, provider, or verification constraint.
+- `readings` and `latestReadings` have no write rule on the `{pointId}` parent, so even administrators cannot replace a point's data in one write.
+
 The emulator results describe only the supplied rules semantics. Inspect the Emulator Suite rule evaluation output before changing production rules.
