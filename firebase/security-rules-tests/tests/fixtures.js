@@ -22,9 +22,11 @@ export const seedData = {
   accountRoles: {
     [IDS.mobileUid]: { role: "user" },
     [IDS.adminUid]: { role: "admin" },
-    [IDS.devices[0].uid]: { role: "device", nodeId: "NODE-001", pointId: "POINT-001", isActive: true },
-    [IDS.devices[1].uid]: { role: "device", nodeId: "NODE-002", pointId: "POINT-002", isActive: true },
-    [IDS.devices[2].uid]: { role: "device", nodeId: "NODE-003", pointId: "POINT-003", isActive: false },
+    // Role documents carry only role/nodeId/pointId; `$other` validation
+    // rejects anything else, so activation lives on devices/{nodeId} alone.
+    [IDS.devices[0].uid]: { role: "device", nodeId: "NODE-001", pointId: "POINT-001" },
+    [IDS.devices[1].uid]: { role: "device", nodeId: "NODE-002", pointId: "POINT-002" },
+    [IDS.devices[2].uid]: { role: "device", nodeId: "NODE-003", pointId: "POINT-003" },
   },
   devices: {
     "NODE-001": { authUid: IDS.devices[0].uid, pointId: "POINT-001", isActive: true },
@@ -32,9 +34,9 @@ export const seedData = {
     "NODE-003": { authUid: IDS.devices[2].uid, pointId: "POINT-003", isActive: false },
   },
   monitoringPoints: {
-    "POINT-001": { nodeId: "NODE-001", isActive: true, name: "Test Point 1" },
-    "POINT-002": { nodeId: "NODE-002", isActive: true, name: "Test Point 2" },
-    "POINT-003": { nodeId: "NODE-003", isActive: false, name: "Test Point 3" },
+    "POINT-001": { isActive: true, name: "Test Point 1" },
+    "POINT-002": { isActive: true, name: "Test Point 2" },
+    "POINT-003": { isActive: false, name: "Test Point 3" },
   },
   thresholds: {
     current: {

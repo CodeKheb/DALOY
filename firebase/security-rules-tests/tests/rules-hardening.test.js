@@ -194,21 +194,50 @@ describe("no schema validation on devices, monitoringPoints, or thresholds", () 
   });
 });
 
-describe("device role documents cannot be rewritten safely by an administrator", () => {
-  it("allows an admin role-only write that silently drops nodeId and pointId, disabling the device", async () => {
-    await assertSucceeds(set(ref(adminDb(), `accountRoles/${IDS.devices[0].uid}`), { role: "device" }));
+describe("device role documents", () => {
+  it("denies an admin role-only write, so nodeId and pointId cannot be dropped by accident", async () => {
+    await assertFails(set(ref(adminDb(), `accountRoles/${IDS.devices[0].uid}`), { role: "device" }));
 
+    // The original document survives the denied write and the device still works.
     const snapshot = await get(ref(adminDb(), `accountRoles/${IDS.devices[0].uid}`));
-    expect(snapshot.val().nodeId).toBeUndefined();
-
-    await assertFails(set(ref(deviceDb(0), "readings/POINT-001/READING-AFTER-REWRITE"), telemetry()));
+    expect(snapshot.val().nodeId).toBe("NODE-001");
+    await assertSucceeds(set(ref(deviceDb(0), "readings/POINT-001/READING-AFTER-DENIED-REWRITE"), telemetry()));
   });
 
-  it("denies an administrator storing nodeId and pointId so a device can be provisioned from the client", async () => {
-    await assertFails(set(ref(adminDb(), "accountRoles/test-node-004"), {
-      role: "device",
-      nodeId: "NODE-004",
-      pointId: "POINT-004",
+  it("allows an administrator to demote a device to user, which drops nodeId/pointId and revokes telemetry", async () => {
+    await assertSucceeds(set(ref(adminDb(), `accountRoles/${IDS.devices[0].uid}`), { role: "user" }));
+
+    await assertFails(set(ref(deviceDb(0), "readings/POINT-001/READING-AFTER-DEMOTION"), telemetry()));
+  });
+
+  it("does not check accountRoles nodeId/pointId against the devices registry at write time", async () => {
+    await assertSucceeds(set(ref(adminDb(), `accountRoles/${IDS.devices[0].uid}`), {
+      role: "device", nodeId: "NODE-404", pointId: "POINT-001",
     }));
+
+    // A typo here is accepted silently; the device is locked out at write time.
+    await assertFails(set(ref(deviceDb(0), "readings/POINT-001/READING-AFTER-BAD-NODE"), telemetry()));
+  });
+});
+
+describe("accountRoles deletion", () => {
+  it("documents whether an administrator can delete a role document", async () => {
+    await assertSucceeds(set(ref(adminDb(), `accountRoles/${IDS.devices[0].uid}`), null));
+
+    const snapshot = await get(ref(adminDb(), `accountRoles/${IDS.devices[0].uid}`));
+    expect(snapshot.val()).toBeNull();
+    await assertFails(set(ref(deviceDb(0), "readings/POINT-001/READING-AFTER-DELETE"), telemetry()));
+  });
+});
+
+describe("telemetry contract mismatch with the firmware", () => {
+  it("denies the firmware payload because telemetryUUID is rejected as an unknown field", async () => {
+    await assertFails(set(ref(deviceDb(0), "readings/POINT-001/READING-FIRMWARE"), telemetry({
+      telemetryUUID: "3f8a1c2e-9b4d-4c7a-8e12-5d6f7a8b9c0d",
+    })));
+  });
+
+  it("accepts the same reading only when it uses the rules' sequenceNumber field", async () => {
+    await assertSucceeds(set(ref(deviceDb(0), "readings/POINT-001/READING-SEQUENCE"), telemetry({ sequenceNumber: 1 })));
   });
 });

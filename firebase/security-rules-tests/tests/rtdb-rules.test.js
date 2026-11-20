@@ -146,12 +146,56 @@ describe("administrator permissions", () => {
   it("allows an administrator to manage device assignment and activation", async () => {
     await assertSucceeds(update(ref(adminDb(), "devices/NODE-001"), { pointId: "POINT-001", isActive: false }));
   });
+  it("lets a newly provisioned device publish once its role and device records agree", async () => {
+    await assertSucceeds(set(ref(adminDb(), `accountRoles/${IDS.devices[2].uid}`), {
+      role: "device", nodeId: "NODE-003", pointId: "POINT-003",
+    }));
+    await assertSucceeds(update(ref(adminDb(), "devices/NODE-003"), { isActive: true }));
+    await assertSucceeds(set(ref(deviceDb(2), "readings/POINT-003/READING-PROVISIONED"), telemetry({ nodeId: "NODE-003" })));
+  });
   it("allows an administrator to manage monitoring point metadata", async () => {
     await assertSucceeds(update(ref(adminDb(), "monitoringPoints/POINT-001"), { name: "Updated test point" }));
   });
-  it("denies an administrator storing nodeId/pointId under accountRoles because $other validation rejects them", async () => {
-    await assertFails(set(ref(adminDb(), "accountRoles/test-new-device"), {
+  it("allows an administrator to provision a device role document with nodeId and pointId", async () => {
+    await assertSucceeds(set(ref(adminDb(), "accountRoles/test-new-device"), {
       role: "device", nodeId: "NODE-004", pointId: "POINT-004",
     }));
+  });
+});
+
+describe("accountRoles schema validation", () => {
+  const writeRole = (uid, value) => set(ref(adminDb(), `accountRoles/${uid}`), value);
+
+  it("denies a device role document without nodeId and pointId", async () => {
+    await assertFails(writeRole("test-node-004", { role: "device" }));
+  });
+  it("denies a device role document with nodeId but no pointId", async () => {
+    await assertFails(writeRole("test-node-004", { role: "device", nodeId: "NODE-004" }));
+  });
+  it("denies nodeId on a user role document", async () => {
+    await assertFails(writeRole("test-other-user", { role: "user", nodeId: "NODE-004" }));
+  });
+  it("denies pointId on an admin role document", async () => {
+    await assertFails(writeRole("test-other-admin", { role: "admin", pointId: "POINT-004" }));
+  });
+  it("denies a role document with no role field", async () => {
+    await assertFails(writeRole("test-node-004", { nodeId: "NODE-004", pointId: "POINT-004" }));
+  });
+  it("denies an unknown field on a role document", async () => {
+    await assertFails(writeRole("test-other-user", { role: "user", note: "anything" }));
+  });
+  it("denies a non-string nodeId", async () => {
+    await assertFails(writeRole("test-node-004", { role: "device", nodeId: 4, pointId: "POINT-004" }));
+  });
+  it("denies a fresh account self-registering as a device", async () => {
+    await assertFails(set(ref(freshUserDb(), `accountRoles/${IDS.freshMobileUid}`), {
+      role: "device", nodeId: "NODE-004", pointId: "POINT-004",
+    }));
+  });
+  it("denies a device role whose nodeId disagrees with the devices registry entry", async () => {
+    // accountRoles now says NODE-002/POINT-001, but devices/NODE-002 belongs to
+    // NODE-002's account, so the write rule's cross-check denies telemetry.
+    await assertSucceeds(writeRole(IDS.devices[0].uid, { role: "device", nodeId: "NODE-002", pointId: "POINT-001" }));
+    await assertFails(set(ref(deviceDb(0), "readings/POINT-001/READING-MISMATCHED-NODE"), telemetry()));
   });
 });

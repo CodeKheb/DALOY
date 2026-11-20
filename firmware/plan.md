@@ -223,11 +223,13 @@ sending both fields — the rules reject unknown ones.
 Provisioning is not optional. The rules only authorize a device whose
 `devices/<nodeId>` has `isActive: true`, whose `authUid` matches the signed-in
 account, and whose `accountRoles/<uid>` carries `nodeId` + `pointId`. The schema
-ships `isActive: false` and placeholder UIDs, and the rules forbid an admin from
-writing those `accountRoles` fields (see the harness README), so seeding has to
-happen with rules disabled / the Admin SDK. `devices.lastSeenAt` is never
-written by this firmware; whether a device may write its own node is unverified
-(the published rules are not in the repo).
+ships `isActive: false` and placeholder UIDs. The 2026-11-20 rules revision does
+validate `nodeId`/`pointId` on a `device` role document and lets an
+administrator write them, so provisioning an already-created device account
+from an authenticated admin client is possible; accounts themselves still have
+to be created out of band. `devices.lastSeenAt` is never written by this
+firmware, and `devices` is admin-write/admin-read only, so the node cannot
+update its own heartbeat.
 
 ---
 
