@@ -14,8 +14,10 @@ static uint32_t lastAuthAttemptMs = 0;
 static constexpr uint32_t AUTH_RETRY_INTERVAL_MS = 30000;
 
 static void onNetworkUp() {
+#if !defined(FIREBASE_CONNECTIVITY_TEST_ONLY)
   // measuredAt depends on this clock; do not publish bogus epochs.
   syncTime(15000);
+#endif
   lastAuthAttemptMs = 0;  // allow an immediate auth attempt if needed
 }
 
@@ -26,12 +28,21 @@ void setup() {
   Serial.println("DALOY node starting");
   Serial.printf("nodeId=%s pointId=%s\n", NODE_ID, POINT_ID);
 
+#if !defined(FIREBASE_CONNECTIVITY_TEST_ONLY)
   waterSensor.begin();
+#else
+  Serial.println("CONNECTIVITY TEST ONLY: sensor sampling and RTDB operations disabled");
+#endif
 
   if (connectWiFi(20000)) {
     onNetworkUp();
     firebaseBegin();
     lastAuthAttemptMs = millis();
+#if defined(FIREBASE_CONNECTIVITY_TEST_ONLY)
+    if (firebaseReady()) {
+      Serial.println("Firebase Authentication succeeded; no RTDB operation attempted");
+    }
+#endif
   } else {
     Serial.println("No Wi-Fi yet; will retry from loop()");
   }
@@ -49,6 +60,20 @@ void loop() {
     }
     onNetworkUp();
   }
+
+#if defined(FIREBASE_CONNECTIVITY_TEST_ONLY)
+  if (!firebaseReady() &&
+      millis() - lastAuthAttemptMs >= AUTH_RETRY_INTERVAL_MS) {
+    lastAuthAttemptMs = millis();
+    Serial.println("Retrying Firebase Authentication...");
+    firebaseBegin();
+    if (firebaseReady()) {
+      Serial.println("Firebase Authentication succeeded; no RTDB operation attempted");
+    }
+  }
+  delay(50);
+  return;
+#endif
 
   if (!firebaseReady() &&
       millis() - lastAuthAttemptMs >= AUTH_RETRY_INTERVAL_MS) {
