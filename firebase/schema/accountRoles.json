@@ -1,12 +1,18 @@
 {
     "accountRoles": {
         "DEVICE_1_FIREBASE_AUTH_UID": {
+            "nodeId":"NODE-001",
+            "pointId":"POINT-001",
             "role": "device"
         },
         "DEVICE_2_FIREBASE_AUTH_UID": {
+            "nodeId":"NODE-002",
+            "pointId":"POINT-002",
             "role": "device"
         },
         "DEVICE_3_FIREBASE_AUTH_UID": {
+            "nodeId":"NODE-003",
+            "pointId":"POINT-003",
             "role": "device"
         },
         "MOBILE_USER_FIREBASE_AUTH_UID": {
