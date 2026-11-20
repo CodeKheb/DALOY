@@ -1,0 +1,20 @@
+{
+  "readings": {
+    "POINT-001": {
+      "00000000-0000-4000-8000-000000000000": {
+        "nodeId": "NODE-001",
+        "waterLevelCm": 12.5,
+        "measuredAt": 1700000000000,
+        "receivedAt": 1700000000198
+      }
+    }
+  },
+  "latestReadings": {
+    "POINT-001": {
+      "nodeId": "NODE-001",
+      "waterLevelCm": 12.5,
+      "measuredAt": 1700000000000,
+      "receivedAt": 1700000000198
+    }
+  }
+}

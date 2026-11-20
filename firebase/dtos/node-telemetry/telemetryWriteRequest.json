@@ -1,0 +1,25 @@
+{
+  "endpoint": "{{RTDB_BASE_URL}}/.json?auth={{ID_TOKEN}}",
+  "method": "PATCH",
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "readings/{{POINT_ID}}/{{READING_ID}}": {
+      "nodeId": "{{NODE_ID}}",
+      "waterLevelCm": "{{WATER_LEVEL_CM}}",
+      "measuredAt": "{{MEASURED_AT_MS}}",
+      "receivedAt": {
+        ".sv": "timestamp"
+      }
+    },
+    "latestReadings/{{POINT_ID}}": {
+      "nodeId": "{{NODE_ID}}",
+      "waterLevelCm": "{{WATER_LEVEL_CM}}",
+      "measuredAt": "{{MEASURED_AT_MS}}",
+      "receivedAt": {
+        ".sv": "timestamp"
+      }
+    }
+  }
+}

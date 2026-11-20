@@ -1,0 +1,11 @@
+{
+  "endpoint": "https://securetoken.googleapis.com/v1/token?key={{FIREBASE_API_KEY}}",
+  "method": "POST",
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "grant_type": "refresh_token",
+    "refresh_token": "{{REFRESH_TOKEN}}"
+  }
+}

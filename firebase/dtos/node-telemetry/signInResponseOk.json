@@ -1,0 +1,10 @@
+{
+  "kind": "identitytoolkit#VerifyPasswordResponse",
+  "localId": "{{NODE_AUTH_UID}}",
+  "email": "{{NODE_EMAIL}}",
+  "displayName": "",
+  "idToken": "{{ID_TOKEN}}",
+  "registered": true,
+  "refreshToken": "{{REFRESH_TOKEN}}",
+  "expiresIn": "3600"
+}

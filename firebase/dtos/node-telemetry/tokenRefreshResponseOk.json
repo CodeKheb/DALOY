@@ -1,0 +1,9 @@
+{
+  "access_token": "{{ID_TOKEN}}",
+  "expires_in": "3600",
+  "token_type": "Bearer",
+  "refresh_token": "{{REFRESH_TOKEN}}",
+  "id_token": "{{ID_TOKEN}}",
+  "user_id": "{{NODE_AUTH_UID}}",
+  "project_id": "{{FIREBASE_PROJECT_ID}}"
+}
