@@ -84,7 +84,7 @@ Directly modeled after the functional, high-clarity hydrological palette of **Fl
 | State | Badge Style | Icon / Indicator | Behavior |
 | :--- | :--- | :--- | :--- |
 | **Current** | Subtle Teal / Emerald dot | `Icons.check_circle_outline` or live dot | Normal display |
-| **Stale** | Desaturated gray-amber badge (`#F5F5F4` / `#78716C`) | `Icons.warning_amber_rounded` | Shows "⚠️ Stale Data — Verify Condition" banner |
+| **Stale** | Desaturated gray-amber badge (`#F5F5F4` / `#78716C`) | `Icons.warning_amber_rounded` | Shows "Stale Data — Verify Condition" notice |
 | **Unavailable** | Muted gray dashed pill (`#F1F5F9` / `#64748B`) | `Icons.cloud_off_rounded` | Shows "Offline" with last known timestamp |
 
 ---
@@ -100,6 +100,7 @@ Based on **Alternative 1**, DALOY uses a hybrid typographical hierarchy that com
 - **Body, Numbers & Metadata:** Clean Sans-Serif (`Roboto` / `Inter` / system default sans-serif).
   - Used for: Water depth readouts (e.g., `42 cm`), road passability badges (`Safe`, `Caution`, `Not Passable`), timestamps, coordinate data, chart axes, navigation bar labels.
   - Conveys: High-clarity, instant readability, and glanceability in outdoor commuter conditions.
+- **Font Size Scaling:** Disabled. All text sizes are fixed in `sp` and do not scale with the device's system font size setting, ensuring uniform typography across all devices and users.
 
 ### 5.2 Typographic Hierarchy
 | Style Role | Font Family | Size (sp) | Weight | Line Height | Usage |
@@ -156,6 +157,9 @@ In accordance with user direction, the interface employs a spacious, breathy rhy
   - **Animated Pulse Halo:** Continuous 1.8-second loop. Expands outward from $1.0\times$ to $2.5\times$ radius while smoothly fading opacity from $0.6 \rightarrow 0.0$ to create a radar alert pulse.
   - **Zero Heavy Dependencies:** Handled using native Flutter `AnimationController`.
 
+### 6.6 Orientation Constraint
+- **Portrait/Vertical Only:** The application supports portrait orientation exclusively. Device rotation to landscape/horizontal is locked; the UI remains vertical on all screen orientations.
+
 ---
 
 ## 7. Information Architecture & Navigation (Map-First Redesign)
@@ -199,56 +203,85 @@ graph TD
 ---
 
 ### 7.2 Dedicated Search Experience
-Accessed by tapping the floating search bar:
-- **Full-Screen Search View:** Clean transition with immediate back button `←` and search autofocus.
-- **Compact Horizontal Summary Bar (Always Visible):**
-  - Pinned directly beneath the search input.
-  - Displays total count and active status tiers: e.g., `3 Monitored  •  🟢 1 Safe  •  🟡 1 Caution  •  🔴 1 Impassable  •  ⚠️ 1 Stale`.
-- **Search Results (Status-Dot Minimalist — Option B):**
-  - Leading 10 dp status indicator dot (`🟢`, `🟡`, `🔴`).
-  - Station / Road name (Inter SemiBold) + Municipality subtitle.
-  - Trailing water-level depth readout (`42.0 cm` in Inter bold).
-  - Displays `⚠️ Stale` label only when data freshness requires caution.
-  - Uncluttered, spacious 16 dp vertical padding between rows.
-- **Empty State:** Friendly guidance explaining that DALOY currently monitors 3 sensor nodes with a `Clear Search` action.
-- **Selection Action:** Selecting any result closes search, animates map camera to that station, and opens its detail bottom sheet.
+Accessed by tapping the floating search bar on the Map screen.
+
+**Layout (top to bottom):**
+1. **Search Input Bar** — Full-width text field with back arrow `←` on the left and a clear `✕` button on the right when text is present. Autofocuses immediately on open.
+2. **Compact Horizontal Summary Bar (Always Visible)** — Two rows inside a card, dot-separated, no emojis, no capsule containers:
+   - **Row 1:** `● 1 Safe   ● 1 Caution`
+   - **Row 2:** `● 1 Impassable   ● 1 Stale` (Stale shown only when data freshness requires caution)
+   - Each item: colored dot + count + label. Updates reactively as the query filters the list.
+3. **Result Rows (Plain List, No Card Boxes)** — Results are plain rows separated by hairline dividers. No elevation, no surface color, no border radius:
+   - **Line 1:** Station / Road name in Inter SemiBold.
+   - **Line 2 (Subtitle):** `Municipality · water level · time ago`. All on one line, clean and scannable. If stale, the timestamp reads `3h ago (Stale)` as plain text.
+   - No status dots, no status words, no emojis in the row. The user reaches the full condition detail via the bottom sheet after tapping.
+4. **Empty State** — Plain centered message when no stations match the query:  
+   *"No monitored road matches '[query]'."*  
+   Followed by a small muted note: *"DALOY currently monitors 3 sensor crossings."*  
+   A plain text button: `Clear Search`.
+
+**Selection Action:** Tapping any row closes the search screen, returns to the Map, animates the camera to that station, and opens its detail bottom sheet.
 
 ---
 
 ### 7.3 Monitoring Screen (Linear Minimalist Card Architecture)
 - **Tab Placement:** Second destination in bottom navigation bar (`Monitoring`).
-- **Linear Reading Hierarchy (Zero Top-Right Clutter, Zero Capsules):**
+- **Linear Reading Hierarchy (Zero Top-Right Clutter, Zero Capsules, Zero Emojis):**
   1. **Line 1 (Location Name):** Clean title in Inter Bold (`headlineMedium`, 20 sp). Nothing in the top-right corner to allow full breathing room.
   2. **Line 2 (Area / Municipality):** Muted city / barangay subtitle (`bodyMedium`, Inter Regular).
-  3. **Line 3 (Passability Guidance):** Plain colored text without pill background or border:
+  3. **Line 3 (Passability Guidance):** Plain colored text without pill background, border, or emojis:
      - `Passable to all vehicles` (Forest Green `#15803D`)
      - `Passable to heavy vehicles only` (Alert Amber `#B45309`)
      - `Impassable to all vehicles` (Signal Crimson `#B91C1C`)
   4. **Line 4 (Mini-Map Preview):** Clean ~120 dp rounded mini-map snapshot positioned **above the water level**, stripped of all overlay chips, labels, or decorative tags.
   5. **Line 5 (Telemetry & Bottom-Right Timestamp Footer):**
-     - **Bottom-Left:** Prominent numeric water level readout (`42.0 cm` in Inter Bold) + subtle rate trend (`↗ Rising`).
-     - **Bottom-Right:** Relative time elapsed (`4m ago`, or `⚠️ 3h ago` if stale) in clean muted typography.
-- **Strict Stale Rule:** If data is stale, the bottom-right timestamp reads `⚠️ 3h ago (Stale)` and the passability text is desaturated to prevent false confirmation of safety.
+     - **Bottom-Left:** Prominent numeric water level readout (`42.0 cm` in Inter Bold) + rate trend (`Rising`). No unicode arrow emojis.
+     - **Bottom-Right:** Relative time elapsed (`4m ago`, or `3h ago (Stale)` if stale) in clean muted typography. Zero emojis.
+- **Strict Stale Rule:** If data is stale, the bottom-right timestamp reads `3h ago (Stale)` and the passability text is desaturated to prevent false confirmation of safety.
 - **Interaction:** Tapping anywhere on the card switches immediately to the **Map** tab, focused on that station with its detail bottom sheet presented.
 
 ---
 
-### 7.4 History Tab & Detail Analytics (Linear Minimalist Cards)
-- **Tab Placement:** Third destination in bottom navigation bar (`History`).
-- **Station List Cards:**
-  - Follows the same clean, linear structure without capsule badges or dividers:
-    - **Line 1:** Station Name (Inter Bold)
-    - **Line 2:** Area / Municipality
-    - **Line 3:** Passability status text (colored plain text)
-    - **Line 4 (Footer):** Current water level (`42.0 cm`) and 24h peak (`Peak: 58.0 cm`) on bottom-left; relative timestamp on bottom-right.
-  - Entire card acts as a clean, unified touch target opening the analytics page.
-- **Detail Screen:** Dedicated `StationHistoryDetailScreen` with stats header, time-range pills (24h/7d/30d), `fl_chart` curve with threshold lines, and timestamped telemetry logs.
+### 7.4 Map Station Detail Modal (De-cluttered)
+The modal bottom sheet that appears when a marker is tapped or a search result is selected.
+
+**Layout (top to bottom, nothing nested in colored boxes):**
+1. **Drag handle** — Centered pill at the top.
+2. **Station Name** — Inter Bold, 20 sp. Full width.
+3. **Municipality** — Inter Regular, muted slate color.
+4. **Passability advisory** — Plain colored text. No background capsule, no border, no emoji:
+   - `Passable to all vehicles` (Forest Green `#15803D`)
+   - `Passable to heavy vehicles only` (Amber `#B45309`)
+   - `Impassable to all vehicles` (Crimson `#B91C1C`)
+5. **Stale notice (if applicable)** — Shown only when data is stale. Plain prose, muted amber color, no warning box or emoji:  
+   *"Data is stale (updated 3h ago). Field conditions may have changed."*
+6. **Unboxed metric row** — Three values displayed inline without container borders:  
+   `42.0 cm` &nbsp;·&nbsp; `Normal Stage` &nbsp;·&nbsp; `Rising`
+7. **Primary action button** — `View Historical Readings`. Clean, standard M3 filled button. No icon arrows.
 
 ---
 
-### 7.5 Settings & About
-- Accessed via top-right app-bar gear icon.
-- Settings menu with academic research documentation ([AboutScreen]).
+### 7.5 History Tab & Detail Analytics (Zero Capsules, Linear Layout)
+- **Tab Placement:** Third destination in bottom navigation bar (`History`).
+- **Station List Cards:**
+  - Follows the same clean linear structure as the Monitoring cards. No capsule badges, no divider lines, no emoji:
+    - **Line 1:** Station Name (Inter Bold)
+    - **Line 2:** Area / Municipality (Inter Regular, muted)
+    - **Line 3:** Passability guidance in plain colored text (same color rules as Monitoring)
+    - **Line 4 (Footer Row):** Current water level (`42.0 cm`) and 24h peak (`Peak: 58.0 cm`) on the left; relative timestamp (`4m ago` or `3h ago (Stale)`) on the right.
+  - The entire card is a single clean touch target. No buttons or chevrons inside the card.
+- **Detail Screen (`StationHistoryDetailScreen`):**
+  - **Stats Header:** Station name, municipality, and three unboxed inline metrics: current depth, 24h peak, and rate of rise. No capsule badges.
+  - **Time-Range Selector:** Clean quiet segment/choice chips (24h / 7d / 30d). No colored pill backgrounds.
+  - **Water-Level Chart (`fl_chart`):** Smooth hydro-blue curve with gradient fill and subtle dashed threshold reference lines (Caution, Danger).
+  - **Telemetry Log Table:** Clean rows. Each row: depth value · plain status text in its semantic color (`Safe` in green, `Caution` in amber, `Not Passable` in red) · timestamp. No colored pill containers around status words. Zero emojis.
+
+---
+
+### 7.6 Settings & About
+- Accessed via the top-right app-bar gear icon.
+- Settings menu with general preferences placeholders and an About DALOY tile.
+- About screen contains structured academic research documentation in clean typography.
 
 ---
 
