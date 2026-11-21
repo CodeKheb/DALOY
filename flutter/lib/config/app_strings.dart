@@ -45,9 +45,13 @@ class AppStrings {
   static const String searchSummaryCaution = 'Caution';
   static const String searchSummaryImpassable = 'Impassable';
   static const String searchSummaryStale = 'Stale';
-  static const String searchEmptyTitle = 'No results found';
   static const String searchEmptySubtitle =
-      'Try adjusting your search or check back later for new sensor nodes.';
+      'DALOY currently monitors 3 sensor crossings.';
+  static const String searchEmptyButton = 'Clear Search';
+
+  static String searchEmptyTitle(String query) {
+    return 'No monitored road matches \'$query\'.';
+  }
 
   // --- Road Conditions ---
   static const String conditionSafe = 'Safe';
@@ -63,11 +67,12 @@ class AppStrings {
   static const String freshnessCurrent = 'Current';
   static const String freshnessStale = 'Stale';
   static const String freshnessUnavailable = 'Unavailable';
-  static const String staleWarningBanner =
-      'Stale Reading — Field conditions may have changed. Proceed with extreme caution.';
+  static const String staleNotice =
+      'Updated {time} ago. Conditions may have changed.';
+  static const String waterLevelUnavailable = '-- cm';
 
   // --- Actions ---
-  static const String actionViewOnMap = 'View on live map →';
-  static const String actionViewHistory = 'View Historical Trends & Charts →';
+  static const String actionViewOnMap = 'View on live map';
+  static const String actionViewHistory = 'View Historical Readings';
   static const String actionRecenter = 'Recenter to all stations';
 }

@@ -23,13 +23,15 @@ class MapScreen extends ConsumerStatefulWidget {
 class _MapScreenState extends ConsumerState<MapScreen> {
   final MapController _mapController = MapController();
   static const LatLng _metroManilaCenter = LatLng(14.6450, 121.0350);
-  static const double _defaultZoom = 11.8;
+  static const double _defaultZoom = 11.5;
   static const double _focusedZoom = 15.0;
 
   String? _lastSelectedStationId;
 
   void _recenterOverview() {
     _mapController.move(_metroManilaCenter, _defaultZoom);
+    // Reset map bearing/rotation to normal north-up view.
+    _mapController.rotate(0);
   }
 
   void _focusStation(MonitoringStation station) {

@@ -6,11 +6,18 @@ import '../../../config/app_sizes.dart';
 import '../../../config/app_strings.dart';
 import '../../../config/app_typography.dart';
 import '../../../core/models/monitoring_station.dart';
-import '../../../core/widgets/freshness_badge.dart';
-import '../../../core/widgets/road_condition_badge.dart';
 import '../../../data/repositories/station_repository.dart';
 
-/// Modal Bottom Sheet displaying comprehensive station telemetry & passability details.
+/// Map Station Detail Modal per DESIGN.md §7.4.
+/// De-cluttered: nothing nested in colored boxes.
+/// Layout (top to bottom):
+/// 1. Drag handle — centered pill
+/// 2. Station Name — Inter Bold, 20 sp, full width
+/// 3. Municipality — Inter Regular, muted slate
+/// 4. Passability advisory — plain colored text, no capsule/border/emoji
+/// 5. Stale notice (if applicable) — plain prose, muted amber, no warning box/emoji
+/// 6. Unboxed metric row — `42.0 cm · Normal Stage · Rising`
+/// 7. Primary action button — `View Historical Readings`, no icon arrows
 class StationBottomSheet extends ConsumerWidget {
   final MonitoringStation station;
 
@@ -30,6 +37,8 @@ class StationBottomSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final isStale = station.freshness.isStale;
+
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.surface,
@@ -52,7 +61,7 @@ class StationBottomSheet extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Drag Handle
+          // --- Drag Handle ---
           Center(
             child: Container(
               width: 38.0,
@@ -65,137 +74,106 @@ class StationBottomSheet extends ConsumerWidget {
           ),
           const SizedBox(height: AppSizes.spaceMd),
 
-          // Header: Station Name & Road Condition Badge
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      station.name,
-                      style: AppTypography.headlineMedium.copyWith(fontSize: 22.0),
-                    ),
-                    const SizedBox(height: 2.0),
-                    Text(
-                      station.municipality,
-                      style: AppTypography.bodyMedium,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSizes.spaceSm),
-              RoadConditionBadge(
-                condition: station.roadCondition,
-                freshness: station.freshness,
-              ),
-            ],
+          // --- Station Name — Inter Bold, 20 sp, full width ---
+          Text(
+            station.name,
+            style: AppTypography.headlineMedium.copyWith(
+              fontFamily: 'Inter',
+              fontWeight: FontWeight.bold,
+              fontSize: 20.0,
+            ),
+          ),
+          const SizedBox(height: 2.0),
+
+          // --- Municipality — Inter Regular, muted slate ---
+          Text(
+            station.municipality,
+            style: AppTypography.bodyMedium.copyWith(
+              color: AppColors.textSecondary,
+              fontFamily: 'Inter',
+            ),
+          ),
+          const SizedBox(height: AppSizes.spaceMd),
+
+          // --- Passability advisory — plain colored text, no capsule/border/emoji ---
+          Text(
+            station.roadCondition.description,
+            style: AppTypography.bodyMedium.copyWith(
+              color: station.roadCondition.color,
+              fontWeight: FontWeight.w500,
+              fontSize: 13.0,
+            ),
           ),
           const SizedBox(height: AppSizes.spaceSm),
 
-          // Freshness timestamp
-          FreshnessBadge(
-            freshness: station.freshness,
-            lastUpdated: station.lastUpdated,
-          ),
-          const SizedBox(height: AppSizes.spaceLg),
-
-          // Stale Warning Banner (if applicable)
-          if (station.isStaleSafeReading) ...[
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12.0),
-              decoration: BoxDecoration(
-                color: AppColors.cautionContainer,
-                borderRadius: BorderRadius.circular(AppSizes.radiusSm),
-                border: Border.all(color: AppColors.cautionBorder),
+          // --- Stale notice (if applicable) — plain prose, muted amber, no warning box/emoji ---
+          if (isStale) ...[
+            Text(
+              AppStrings.staleNotice.replaceAll(
+                '{time}',
+                _formatRelativeTime(station.lastUpdated),
               ),
-              child: Row(
-                children: [
-                  const Icon(Icons.warning_amber_rounded, color: AppColors.caution, size: 20),
-                  const SizedBox(width: AppSizes.spaceSm),
-                  Expanded(
-                    child: Text(
-                      AppStrings.staleWarningBanner,
-                      style: AppTypography.labelSmall.copyWith(
-                        color: AppColors.caution,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
+              style: AppTypography.labelSmall.copyWith(
+                color: AppColors.caution,
+                fontWeight: FontWeight.w600,
+                height: 1.3,
               ),
             ),
             const SizedBox(height: AppSizes.spaceMd),
           ],
 
-          // Telemetry Stats Row in a container
-          Container(
-            padding: const EdgeInsets.all(AppSizes.spaceMd),
-            decoration: BoxDecoration(
-              color: AppColors.background,
-              borderRadius: BorderRadius.circular(AppSizes.radiusMd),
-              border: Border.all(color: AppColors.cardBorder),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildMetric(
-                  label: 'Water Depth',
-                  value: station.formattedWaterLevel,
-                  color: station.roadCondition.color,
+          // --- Unboxed metric row — `42.0 cm · Normal Stage · Rising` ---
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Text(
+                station.formattedWaterLevel,
+                style: AppTypography.telemetryLarge.copyWith(
+                  fontFamily: 'Inter',
+                  fontWeight: FontWeight.bold,
                 ),
-                Container(height: 36, width: 1, color: AppColors.cardBorder),
-                _buildMetric(
-                  label: 'Flood Stage',
-                  value: station.waterStage,
-                  color: AppColors.textPrimary,
+              ),
+              const SizedBox(width: 6.0),
+              Text(
+                '·',
+                style: TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 16.0,
                 ),
-                Container(height: 36, width: 1, color: AppColors.cardBorder),
-                _buildMetric(
-                  label: 'Trend',
-                  value: station.trend,
-                  color: station.trend == 'Rising' ? AppColors.notPassable : AppColors.safe,
+              ),
+              const SizedBox(width: 6.0),
+              Text(
+                station.waterStage,
+                style: AppTypography.bodyMedium.copyWith(
+                  color: AppColors.textSecondary,
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 6.0),
+              Text(
+                '·',
+                style: TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 16.0,
+                ),
+              ),
+              const SizedBox(width: 6.0),
+              Text(
+                station.trend,
+                style: AppTypography.labelMedium.copyWith(
+                  color: _trendColor(station.trend),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: AppSizes.spaceMd),
+          const SizedBox(height: AppSizes.spaceXl),
 
-          // Advisory Guidance
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12.0),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceVariant,
-              borderRadius: BorderRadius.circular(AppSizes.radiusSm),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(station.roadCondition.icon, size: 18, color: station.roadCondition.color),
-                const SizedBox(width: AppSizes.spaceSm),
-                Expanded(
-                  child: Text(
-                    station.roadCondition.description,
-                    style: AppTypography.bodyMedium.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSizes.spaceLg),
-
-          // Primary CTA: View History & Charts
+          // --- Primary action button — `View Historical Readings`, no icon arrows ---
           SizedBox(
             width: double.infinity,
             height: 48.0,
-            child: ElevatedButton.icon(
+            child: ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
@@ -204,16 +182,15 @@ class StationBottomSheet extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(AppSizes.radiusMd),
                 ),
               ),
-              icon: const Icon(Icons.analytics_outlined, size: 20),
-              label: Text(
-                AppStrings.actionViewHistory,
-                style: AppTypography.labelLarge.copyWith(color: Colors.white),
-              ),
               onPressed: () {
                 Navigator.of(context).pop(); // dismiss sheet
                 ref.read(selectedStationIdProvider.notifier).state = station.id;
                 context.push('/history/detail/${station.id}');
               },
+              child: Text(
+                AppStrings.actionViewHistory,
+                style: AppTypography.labelLarge.copyWith(color: Colors.white),
+              ),
             ),
           ),
         ],
@@ -221,27 +198,22 @@ class StationBottomSheet extends ConsumerWidget {
     );
   }
 
-  Widget _buildMetric({
-    required String label,
-    required String value,
-    required Color color,
-  }) {
-    return Column(
-      children: [
-        Text(
-          label,
-          style: AppTypography.labelSmall.copyWith(color: AppColors.textSecondary),
-        ),
-        const SizedBox(height: 3.0),
-        Text(
-          value,
-          style: AppTypography.labelMedium.copyWith(
-            fontSize: 14.5,
-            fontWeight: FontWeight.bold,
-            color: color,
-          ),
-        ),
-      ],
-    );
+  String _formatRelativeTime(DateTime time) {
+    final diff = DateTime.now().difference(time);
+    if (diff.inMinutes < 1) return 'Just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m';
+    if (diff.inHours < 24) return '${diff.inHours}h ${diff.inMinutes % 60}m';
+    return '${diff.inDays}d';
+  }
+
+  Color _trendColor(String trend) {
+    switch (trend.toLowerCase()) {
+      case 'rising':
+        return AppColors.notPassable;
+      case 'receding':
+        return AppColors.safe;
+      default:
+        return AppColors.textSecondary;
+    }
   }
 }

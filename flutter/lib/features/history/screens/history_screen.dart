@@ -9,12 +9,14 @@ import '../../../core/models/monitoring_station.dart';
 import '../../../core/models/road_condition.dart';
 import '../../../core/models/data_freshness.dart';
 import '../../../data/repositories/station_repository.dart';
+import 'station_history_detail_screen.dart';
 
-/// History screen with linear minimalist station cards per DESIGN.md §7.4.
+/// History screen with linear minimalist station cards per DESIGN.md §7.5.
 /// - Line 1: Station Name (Inter Bold)
 /// - Line 2: Area / Municipality
 /// - Line 3: Passability status text (colored plain text)
-/// - Line 4 (Footer): Current water level + 24h peak (bottom-left); relative timestamp (bottom-right)
+/// - Line 4 Footer: Current water level + 24h peak left; relative timestamp right
+/// Zero capsules, zero divider lines, zero emoji.
 class HistoryScreen extends ConsumerWidget {
   const HistoryScreen({super.key});
 
@@ -75,8 +77,12 @@ class HistoryScreen extends ConsumerWidget {
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
                     onTap: () {
-                      ref.read(selectedStationIdProvider.notifier).state = station.id;
-                      context.push('/history/detail/${station.id}');
+                      Navigator.of(context, rootNavigator: true).push(
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              StationHistoryDetailScreen(stationId: station.id),
+                        ),
+                      );
                     },
                     borderRadius: AppSizes.cardBorderRadius,
                     child: Padding(
@@ -174,7 +180,7 @@ class HistoryScreen extends ConsumerWidget {
     }
 
     if (isStale) {
-      timeStr = '⚠️ $timeStr (Stale)';
+      timeStr = '$timeStr (Stale)';
     }
 
     return Text(

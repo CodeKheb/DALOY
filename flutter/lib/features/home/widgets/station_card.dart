@@ -7,12 +7,12 @@ import '../../../core/models/monitoring_station.dart';
 import '../../../core/widgets/station_mini_map.dart';
 
 /// Linear Minimalist Card per DESIGN.md §7.3.
-/// - Line 1: Station name (Inter Bold, headlineMedium, 20sp) — nothing in top-right
+/// Zero Top-Right Clutter, Zero Capsules, Zero Emojis.
+/// - Line 1: Station name (Inter Bold, headlineMedium, 20sp)
 /// - Line 2: Municipality (bodyMedium, Inter Regular)
-/// - Line 3: Passability guidance — plain colored text WITHOUT pill background
-/// - Line 4: Mini-map preview ABOVE the water level
+/// - Line 3: Passability guidance (plain colored text, no background)
+/// - Line 4: Mini-map preview (~120dp rounded) ABOVE water level, no overlay tags
 /// - Line 5: Bottom-left water level + trend | Bottom-right timestamp (stale-aware)
-/// - Strict stale rule: desaturated passability text + timestamp reads "⚠️ 3h ago (Stale)"
 class StationCard extends StatelessWidget {
   final MonitoringStation station;
   final VoidCallback onTap;
@@ -45,7 +45,7 @@ class StationCard extends StatelessWidget {
     }
   }
 
-  /// Builds the passability guidance text (Line 3) — plain colored text, no background
+  /// Builds the passability guidance text (Line 3) — plain colored text, NO pill background, border, or emoji
   Widget _buildPassabilityGuidance() {
     final isStale = station.freshness.isStale;
     final isStaleSafe = station.isStaleSafeReading;
@@ -64,7 +64,7 @@ class StationCard extends StatelessWidget {
     );
   }
 
-  /// Builds the bottom-right timestamp (Line 5 right side)
+  /// Builds the bottom-right timestamp (Line 5 right side) — stale-aware
   Widget _buildTimestamp() {
     final isStale = station.freshness.isStale;
     final diff = DateTime.now().difference(station.lastUpdated);
@@ -81,7 +81,7 @@ class StationCard extends StatelessWidget {
     }
 
     if (isStale) {
-      timeStr = '⚠️ $timeStr (Stale)';
+      timeStr = '$timeStr (Stale)';
     }
 
     return Text(
@@ -96,9 +96,6 @@ class StationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isStale = station.freshness.isStale;
-    final isStaleSafe = station.isStaleSafeReading;
-
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -109,7 +106,7 @@ class StationCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // --- Line 1: Station Name (Inter Bold) — full width, nothing in top-right ---
+              // --- Line 1: Station Name (Inter Bold, headlineMedium, 20sp) ---
               Text(
                 station.name,
                 style: AppTypography.headlineMedium.copyWith(
@@ -138,41 +135,12 @@ class StationCard extends StatelessWidget {
                 showOverlay: false,
               ),
               const SizedBox(height: AppSizes.spaceMd),
-              // --- Stale Safety Notice Banner (Strict Safety Rule) ---
-              if (isStaleSafe) ...[
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
-                  decoration: BoxDecoration(
-                    color: AppColors.cautionContainer,
-                    borderRadius: BorderRadius.circular(AppSizes.radiusSm),
-                    border: Border.all(color: AppColors.cautionBorder, width: 1.0),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.warning_amber_rounded, size: 16.0, color: AppColors.caution),
-                      const SizedBox(width: AppSizes.spaceSm),
-                      Expanded(
-                        child: Text(
-                          AppStrings.staleWarningBanner,
-                          style: AppTypography.labelSmall.copyWith(
-                            color: AppColors.caution,
-                            fontWeight: FontWeight.w600,
-                            height: 1.3,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppSizes.spaceMd),
-              ],
               // --- Line 5: Telemetry Footer ---
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  // Bottom-Left: Water Level + Trend
+                  // Bottom-Left: Water Level + Trend (no unicode arrow emojis)
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

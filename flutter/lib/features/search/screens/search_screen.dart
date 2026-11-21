@@ -10,12 +10,13 @@ import '../../../../core/models/monitoring_station.dart';
 import '../../../../core/models/road_condition.dart';
 import '../../../../data/repositories/station_repository.dart';
 
-/// Dedicated full-screen search experience (DESIGN.md §7.2).
+/// Dedicated full-screen search experience per DESIGN.md §7.2.
 ///
-/// - Compact horizontal summary bar beneath the search input.
-/// - Status-dot minimalist results list.
-/// - Empty state with guidance.
-/// - Selection closes search, sets the selected station, and returns to the Map tab.
+/// Layout (top to bottom):
+/// 1. Search Input Bar — full-width text field with back arrow and clear button
+/// 2. Plain Text Summary Bar — `3 Monitored · 1 Safe · 1 Caution · 1 Impassable`
+/// 3. Result Rows — plain rows separated by hairline dividers, no card boxes
+/// 4. Empty State — plain centered message when no stations match
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
 
@@ -40,11 +41,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       return s.name.toLowerCase().contains(q) ||
           s.municipality.toLowerCase().contains(q);
     }).toList();
-  }
-
-  Color _statusDotColor(RoadCondition condition, DataFreshness freshness) {
-    if (!freshness.isCurrent) return AppColors.stale;
-    return condition.color;
   }
 
   @override
@@ -77,7 +73,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         data: (stations) {
           final filtered = _filteredStations(stations);
 
-          // --- Status counts for summary bar ---
+          // --- Status counts ---
           int safeCount = 0, cautionCount = 0, impassableCount = 0, staleCount = 0;
           for (final s in stations) {
             if (!s.freshness.isCurrent) {
@@ -97,7 +93,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // --- Search Input ---
+              // --- Search Input Bar ---
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSizes.screenMargin,
@@ -114,8 +110,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       color: AppColors.textMuted,
                     ),
                     prefixIcon: const Icon(
-                      Icons.search_rounded,
-                      color: AppColors.primary,
+                      Icons.arrow_back_rounded,
+                      color: AppColors.textSecondary,
                     ),
                     suffixIcon: _query.isNotEmpty
                         ? IconButton(
@@ -148,7 +144,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 ),
               ),
 
-              // --- Summary Card (2-column aligned grid) ---
+              // --- Plain Text Summary Bar (Always Visible) ---
+              // --- Compact Horizontal Summary Bar (Two-Row Card) ---
               Card(
                 margin: const EdgeInsets.symmetric(
                   horizontal: AppSizes.screenMargin,
@@ -166,46 +163,46 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // --- Row 1: Safe | Caution (2 equal columns) ---
+                      // --- Row 1: Safe | Caution ---
                       Row(
                         children: [
                           Expanded(
                             flex: 1,
-                            child: _SummaryItem(
-                              icon: Icons.check_circle_rounded,
-                              color: AppColors.safe,
-                              label: '$safeCount ${AppStrings.searchSummarySafe}',
+                            child: _SummaryDotItem(
+                              iconColor: AppColors.safe,
+                              count: safeCount,
+                              label: AppStrings.searchSummarySafe,
                             ),
                           ),
                           Expanded(
                             flex: 1,
-                            child: _SummaryItem(
-                              icon: Icons.warning_amber_rounded,
-                              color: AppColors.caution,
-                              label: '$cautionCount ${AppStrings.searchSummaryCaution}',
+                            child: _SummaryDotItem(
+                              iconColor: AppColors.caution,
+                              count: cautionCount,
+                              label: AppStrings.searchSummaryCaution,
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: AppSizes.spaceSm),
-                      // --- Row 2: Impassable | Stale (2 equal columns) ---
+                      // --- Row 2: Impassable | Stale ---
                       Row(
                         children: [
                           Expanded(
                             flex: 1,
-                            child: _SummaryItem(
-                              icon: Icons.dangerous_rounded,
-                              color: AppColors.notPassable,
-                              label: '$impassableCount ${AppStrings.searchSummaryImpassable}',
+                            child: _SummaryDotItem(
+                              iconColor: AppColors.notPassable,
+                              count: impassableCount,
+                              label: AppStrings.searchSummaryImpassable,
                             ),
                           ),
                           Expanded(
                             flex: 1,
                             child: staleCount > 0
-                                ? _SummaryItem(
-                                    icon: Icons.access_time_rounded,
-                                    color: AppColors.stale,
-                                    label: '$staleCount ${AppStrings.searchSummaryStale}',
+                                ? _SummaryDotItem(
+                                    iconColor: AppColors.stale,
+                                    count: staleCount,
+                                    label: AppStrings.searchSummaryStale,
                                   )
                                 : const SizedBox.shrink(),
                           ),
@@ -216,24 +213,22 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 ),
               ),
 
-              // --- Search Results ---
+              const SizedBox(height: AppSizes.spaceSm),
+
+              // --- Result Rows (Plain List, No Card Boxes) ---
               Expanded(
                 child: filtered.isEmpty
                     ? Center(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
-                              Icons.search_off_rounded,
-                              size: 48.0,
-                              color: AppColors.textMuted,
-                            ),
-                            const SizedBox(height: AppSizes.spaceMd),
                             Text(
-                              AppStrings.searchEmptyTitle,
-                              style: AppTypography.titleMedium.copyWith(
+                              AppStrings.searchEmptyTitle(_query),
+                              style: AppTypography.bodyMedium.copyWith(
                                 color: AppColors.textPrimary,
+                                fontWeight: FontWeight.w600,
                               ),
+                              textAlign: TextAlign.center,
                             ),
                             const SizedBox(height: AppSizes.spaceXs),
                             Text(
@@ -243,115 +238,96 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                               ),
                               textAlign: TextAlign.center,
                             ),
+                            const SizedBox(height: AppSizes.spaceMd),
+                            TextButton(
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _query = '');
+                              },
+                              child: Text(AppStrings.searchEmptyButton),
+                            ),
                           ],
                         ),
                       )
                     : ListView.builder(
                         padding: const EdgeInsets.symmetric(
                           horizontal: AppSizes.screenMargin,
-                          vertical: AppSizes.spaceSm,
                         ),
                         itemCount: filtered.length,
                         itemBuilder: (context, index) {
                           final station = filtered[index];
-                          final isStale = !station.freshness.isCurrent;
+                          final isStale = station.freshness.isStale;
 
-                          return Padding(
-                            padding: const EdgeInsets.only(
-                              bottom: AppSizes.spaceMd,
-                            ),
-                            child: Card(
-                              clipBehavior: Clip.antiAlias,
-                              child: InkWell(
+                          // Format relative time
+                          final diff = DateTime.now().difference(station.lastUpdated);
+                          String timeStr;
+                          if (diff.inMinutes < 1) {
+                            timeStr = 'Just now';
+                          } else if (diff.inMinutes < 60) {
+                            timeStr = '${diff.inMinutes}m ago';
+                          } else if (diff.inHours < 24) {
+                            timeStr = '${diff.inHours}h ${diff.inMinutes % 60}m ago';
+                          } else {
+                            timeStr = '${diff.inDays}d ago';
+                          }
+                          if (isStale) {
+                            timeStr = '$timeStr (Stale)';
+                          }
+
+                          return Column(
+                            children: [
+                              InkWell(
                                 onTap: () {
-                                  ref
-                                      .read(selectedStationIdProvider.notifier)
-                                      .state = station.id;
+                                  ref.read(selectedStationIdProvider.notifier).state = station.id;
                                   context.pop();
                                 },
-                                borderRadius: AppSizes.cardBorderRadius,
                                 child: Padding(
-                                  padding: const EdgeInsets.all(
-                                    AppSizes.spaceMd,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSizes.screenMargin,
+                                    vertical: AppSizes.spaceSm,
                                   ),
                                   child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      // --- Status Dot ---
-                                      Container(
-                                        width: 10.0,
-                                        height: 10.0,
-                                        decoration: BoxDecoration(
-                                          color: _statusDotColor(
-                                            station.roadCondition,
-                                            station.freshness,
-                                          ),
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                      const SizedBox(width: AppSizes.spaceSm),
-                                      // --- Station Info ---
+                                      // --- Station / Road Name (Inter SemiBold) ---
                                       Expanded(
                                         child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
+                                          crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
                                             Text(
                                               station.name,
-                                              style:
-                                                  AppTypography.headlineMedium
-                                                      .copyWith(
-                                                fontSize: 16.0,
+                                              style: AppTypography.labelLarge.copyWith(
+                                                fontFamily: 'Inter',
                                                 fontWeight: FontWeight.w600,
+                                                fontSize: 16.0,
+                                                color: AppColors.textPrimary,
                                               ),
                                             ),
                                             const SizedBox(height: 2.0),
+                                            // --- Line 2: Municipality · water level · time ago ---
                                             Text(
-                                              station.municipality,
-                                              style: AppTypography.bodyMedium
-                                                  .copyWith(
+                                              '${station.municipality}  ·  ${station.formattedWaterLevel}  ·  $timeStr',
+                                              style: AppTypography.bodyMedium.copyWith(
                                                 color: AppColors.textSecondary,
+                                                fontSize: 13.0,
                                               ),
                                             ),
-                                            if (isStale) ...[
-                                              const SizedBox(height: 4.0),
-                                              Row(
-                                                mainAxisSize:
-                                                    MainAxisSize.min,
-                                                children: [
-                                                  const Icon(
-                                                    Icons.warning_amber_rounded,
-                                                    size: 12.0,
-                                                    color: AppColors.caution,
-                                                  ),
-                                                  const SizedBox(width: 4.0),
-                                                  Text(
-                                                    AppStrings.freshnessStale,
-                                                    style: AppTypography
-                                                        .labelSmall.copyWith(
-                                                      color: AppColors.caution,
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ],
                                           ],
-                                        ),
-                                      ),
-                                      // --- Trailing Water Level ---
-                                      Text(
-                                        station.formattedWaterLevel,
-                                        style: AppTypography.telemetryLarge
-                                            .copyWith(
-                                          fontSize: 16.0,
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
                               ),
-                            ),
+                              // Hairline divider
+                              if (index < filtered.length - 1)
+                                Divider(
+                                  height: 1.0,
+                                  indent: AppSizes.screenMargin,
+                                  endIndent: AppSizes.screenMargin,
+                                  color: AppColors.cardBorder,
+                                ),
+                            ],
                           );
                         },
                       ),
@@ -364,45 +340,40 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 }
 
-/// Single summary item inside the summary card: icon + count + label.
-/// Designed to fill an equal-width segment (Expanded) without overflowing.
-class _SummaryItem extends StatelessWidget {
-  final IconData icon;
-  final Color color;
+/// Single summary item with a colored dot + count + label.
+class _SummaryDotItem extends StatelessWidget {
+  final Color iconColor;
+  final int count;
   final String label;
 
-  const _SummaryItem({
-    required this.icon,
-    required this.color,
+  const _SummaryDotItem({
+    required this.iconColor,
+    required this.count,
     required this.label,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSizes.spaceSm),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Icon(
-            icon,
-            color: color,
-            size: 16.0,
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8.0,
+          height: 8.0,
+          decoration: BoxDecoration(
+            color: iconColor,
+            shape: BoxShape.circle,
           ),
-          const SizedBox(width: AppSizes.spaceSm),
-          Expanded(
-            child: Text(
-              label,
-              overflow: TextOverflow.ellipsis,
-              softWrap: false,
-              style: AppTypography.labelLarge.copyWith(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+        ),
+        const SizedBox(width: AppSizes.spaceXs),
+        Text(
+          '$count $label',
+          style: AppTypography.labelLarge.copyWith(
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.w600,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
