@@ -44,6 +44,10 @@ dependencies:
 
   # Icons
   cupertino_icons: ^2.0.0
+  firebase_core: ^5.2.0
+  firebase_auth: ^7.1.0
+  firebase_database: ^13.1.0
+  flutter_dotenv: ^6.0.2
 
 dev_dependencies:
   flutter_test:
@@ -66,6 +70,11 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # Runtime Firebase configuration. `.env` is gitignored; `.env.example`
+  # documents the required keys.
+  assets:
+    - .env
 
   # To add assets to your application, add an assets section, like this:
   # assets:

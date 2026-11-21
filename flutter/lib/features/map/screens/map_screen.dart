@@ -40,8 +40,13 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     if (Navigator.of(context).canPop()) {
       Navigator.of(context).pop();
     }
-    final target = LatLng(station.latitude, station.longitude);
-    _mapController.move(target, _focusedZoom);
+    // A placeholder (0,0) point has no real location to focus on.
+    if (station.hasSurveyedLocation) {
+      final target = LatLng(station.latitude, station.longitude);
+      _mapController.move(target, _focusedZoom);
+    } else {
+      _recenterOverview();
+    }
     StationBottomSheet.show(context, station);
   }
 
@@ -59,6 +64,11 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           child: Text('Map Error: $err'),
         ),
         data: (stations) {
+          // Placeholder (0,0) points are never plotted as real locations.
+          final mappedStations = stations
+              .where((station) => station.hasSurveyedLocation)
+              .toList(growable: false);
+
           // React to changes in selectedStationId so that:
           // - Clicking a card from Home focuses that station every time.
           // - Tapping Map in the navbar (clears selection) recenters to show all nodes.
@@ -100,14 +110,14 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                     userAgentPackageName: 'com.daloy.floodmonitoring',
                   ),
                   MarkerLayer(
-                    markers: stations.map((station) {
+                    markers: mappedStations.map((station) {
                       final isSelected = station.id == selectedStationId;
                       return Marker(
                         point: LatLng(station.latitude, station.longitude),
                         width: 56.0,
                         height: 56.0,
                         child: AnimatedDangerMarker(
-                          condition: station.roadCondition,
+                          condition: station.displayedCondition,
                           isSelected: isSelected,
                           onTap: () {
                             ref.read(selectedStationIdProvider.notifier).state = station.id;
@@ -119,6 +129,28 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                   ),
                 ],
               ),
+
+              if (mappedStations.isEmpty)
+                Positioned(
+                  left: AppSizes.screenMargin,
+                  right: AppSizes.screenMargin,
+                  bottom: 64.0,
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSizes.spaceMd,
+                        vertical: AppSizes.spaceSm,
+                      ),
+                      child: Text(
+                        AppStrings.noSurveyedLocations,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.bodyMedium.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
 
               // --- Floating Search Bar (Below Top App Bar) ---
               Positioned(
@@ -228,7 +260,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
 
   LatLng _getStationCoordinates(List<MonitoringStation> stations, String id) {
     final station = stations.where((s) => s.id == id).firstOrNull;
-    if (station != null) {
+    if (station != null && station.hasSurveyedLocation) {
       return LatLng(station.latitude, station.longitude);
     }
     return _metroManilaCenter;

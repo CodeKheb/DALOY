@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import '../../config/app_colors.dart';
 import '../../config/app_sizes.dart';
+import '../../config/app_strings.dart';
 import '../../config/app_typography.dart';
 import '../models/data_freshness.dart';
 
 /// Renders last-updated relative timestamps with appropriate freshness coloring.
 class FreshnessBadge extends StatelessWidget {
   final DataFreshness freshness;
-  final DateTime lastUpdated;
+  final DateTime? lastUpdated;
 
   const FreshnessBadge({
     super.key,
@@ -25,7 +26,28 @@ class FreshnessBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final timeStr = _formatRelativeTime(lastUpdated);
+    final updated = lastUpdated;
+    if (updated == null) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.cloud_off_rounded,
+            size: 13.0,
+            color: AppColors.unavailable,
+          ),
+          const SizedBox(width: AppSizes.spaceXs),
+          Text(
+            AppStrings.noReadingYet,
+            style: AppTypography.labelSmall.copyWith(
+              color: AppColors.unavailable,
+            ),
+          ),
+        ],
+      );
+    }
+
+    final timeStr = _formatRelativeTime(updated);
 
     if (freshness.isStale) {
       return Row(

@@ -29,6 +29,14 @@ android {
         versionName = flutter.versionName
     }
 
+    androidResources {
+        // AGP's default asset-ignore pattern drops every file starting with
+        // '.', which stripped the runtime `.env` asset out of the APK. Keep the
+        // usual exclusions but allow dotfiles so flutter_dotenv can load it.
+        ignoreAssetsPattern =
+            "!.svn:!.git:!.ds_store:!*.scc:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../config/app_colors.dart';
 import '../../config/app_sizes.dart';
+import '../../config/app_strings.dart';
 import '../../config/app_typography.dart';
 import '../models/data_freshness.dart';
 import '../models/road_condition.dart';
@@ -8,7 +9,7 @@ import '../models/road_condition.dart';
 /// Reusable road passability badge adhering to the FloodAlert/M3 specifications.
 /// Includes strict safety override for stale readings.
 class RoadConditionBadge extends StatelessWidget {
-  final RoadCondition condition;
+  final RoadCondition? condition;
   final DataFreshness freshness;
   final bool showDescription;
 
@@ -21,8 +22,40 @@ class RoadConditionBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final condition = this.condition;
+
+    // No reading or no classification: never present a passability status.
+    if (condition == null || freshness.isUnavailable) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 5.0),
+        decoration: BoxDecoration(
+          color: AppColors.staleContainer,
+          borderRadius: AppSizes.pillBorderRadius,
+          border: Border.all(color: AppColors.staleBorder, width: 1.0),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.cloud_off_rounded,
+              size: 14.0,
+              color: AppColors.unavailable,
+            ),
+            const SizedBox(width: AppSizes.spaceXs + 1),
+            Text(
+              AppStrings.freshnessUnavailable,
+              style: AppTypography.labelMedium.copyWith(
+                color: AppColors.unavailable,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     // Safety check: A stale Safe reading must NEVER be shown as a normal Safe confirmation!
-    final bool isStaleSafetyConcern = freshness.isStale && condition == RoadCondition.safe;
+    final bool isStaleSafetyConcern =
+        freshness.isStale && condition == RoadCondition.safe;
 
     final Color bgColor = isStaleSafetyConcern ? AppColors.staleContainer : condition.containerColor;
     final Color textColor = isStaleSafetyConcern ? AppColors.stale : condition.color;

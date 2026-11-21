@@ -5,7 +5,6 @@ import '../../../../config/app_colors.dart';
 import '../../../../config/app_sizes.dart';
 import '../../../../config/app_strings.dart';
 import '../../../../config/app_typography.dart';
-import '../../../../core/models/data_freshness.dart';
 import '../../../../core/models/monitoring_station.dart';
 import '../../../../core/models/road_condition.dart';
 import '../../../../data/repositories/station_repository.dart';
@@ -73,10 +72,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         data: (stations) {
           final filtered = _filteredStations(stations);
 
-          // --- Status counts ---
-          int safeCount = 0, cautionCount = 0, impassableCount = 0, staleCount = 0;
+          // --- Status counts (stale and unavailable are not passability statuses) ---
+          int safeCount = 0,
+              cautionCount = 0,
+              impassableCount = 0,
+              staleCount = 0,
+              unavailableCount = 0;
           for (final s in stations) {
-            if (!s.freshness.isCurrent) {
+            if (s.freshness.isUnavailable) {
+              unavailableCount++;
+            } else if (s.freshness.isStale) {
               staleCount++;
             } else {
               switch (s.roadCondition) {
@@ -86,6 +91,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   cautionCount++;
                 case RoadCondition.notPassable:
                   impassableCount++;
+                case null:
+                  unavailableCount++;
               }
             }
           }
@@ -208,6 +215,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           ),
                         ],
                       ),
+                      if (unavailableCount > 0) ...[
+                        const SizedBox(height: AppSizes.spaceSm),
+                        _SummaryDotItem(
+                          iconColor: AppColors.unavailable,
+                          count: unavailableCount,
+                          label: AppStrings.freshnessUnavailable,
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -259,19 +274,24 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           final isStale = station.freshness.isStale;
 
                           // Format relative time
-                          final diff = DateTime.now().difference(station.lastUpdated);
+                          final lastUpdated = station.lastUpdated;
                           String timeStr;
-                          if (diff.inMinutes < 1) {
-                            timeStr = 'Just now';
-                          } else if (diff.inMinutes < 60) {
-                            timeStr = '${diff.inMinutes}m ago';
-                          } else if (diff.inHours < 24) {
-                            timeStr = '${diff.inHours}h ${diff.inMinutes % 60}m ago';
+                          if (lastUpdated == null) {
+                            timeStr = AppStrings.noReadingYet;
                           } else {
-                            timeStr = '${diff.inDays}d ago';
-                          }
-                          if (isStale) {
-                            timeStr = '$timeStr (Stale)';
+                            final diff = DateTime.now().difference(lastUpdated);
+                            if (diff.inMinutes < 1) {
+                              timeStr = 'Just now';
+                            } else if (diff.inMinutes < 60) {
+                              timeStr = '${diff.inMinutes}m ago';
+                            } else if (diff.inHours < 24) {
+                              timeStr = '${diff.inHours}h ${diff.inMinutes % 60}m ago';
+                            } else {
+                              timeStr = '${diff.inDays}d ago';
+                            }
+                            if (isStale) {
+                              timeStr = '$timeStr (Stale)';
+                            }
                           }
 
                           return Column(
@@ -306,7 +326,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                             const SizedBox(height: 2.0),
                                             // --- Line 2: Municipality · water level · time ago ---
                                             Text(
-                                              '${station.municipality}  ·  ${station.formattedWaterLevel}  ·  $timeStr',
+                                              '${station.municipality.isEmpty ? AppStrings.locationDetailsUnconfirmed : station.municipality}  ·  ${station.formattedWaterLevel}  ·  $timeStr',
                                               style: AppTypography.bodyMedium.copyWith(
                                                 color: AppColors.textSecondary,
                                                 fontSize: 13.0,

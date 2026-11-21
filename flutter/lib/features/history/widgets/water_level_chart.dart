@@ -33,8 +33,13 @@ class WaterLevelChart extends StatelessWidget {
     }).toList();
 
     final maxRecorded = readings.map((r) => r.waterLevelCm).reduce((a, b) => a > b ? a : b);
-    final maxY = ((maxRecorded > station.dangerThresholdCm ? maxRecorded : station.dangerThresholdCm) + 15)
-        .clamp(40.0, 160.0);
+    final dangerThreshold = station.dangerThresholdCm;
+    final cautionThreshold = station.cautionThresholdCm;
+    final referenceMax =
+        dangerThreshold != null && dangerThreshold > maxRecorded
+            ? dangerThreshold
+            : maxRecorded;
+    final maxY = (referenceMax + 15).clamp(40.0, 160.0);
 
     return Container(
       height: 220.0,
@@ -100,43 +105,46 @@ class WaterLevelChart extends StatelessWidget {
           minY: 0,
           maxY: maxY,
           extraLinesData: ExtraLinesData(
+            // Threshold lines only exist when thresholds are available.
             horizontalLines: [
-              // Caution threshold line
-              HorizontalLine(
-                y: station.cautionThresholdCm,
-                color: AppColors.caution.withValues(alpha: 0.7),
-                strokeWidth: 1.5,
-                dashArray: [6, 4],
-                label: HorizontalLineLabel(
-                  show: true,
-                  alignment: Alignment.topRight,
-                  padding: const EdgeInsets.only(right: 6, bottom: 2),
-                  style: AppTypography.labelSmall.copyWith(
-                    color: AppColors.caution,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 9.5,
+              if (cautionThreshold != null)
+                HorizontalLine(
+                  y: cautionThreshold,
+                  color: AppColors.caution.withValues(alpha: 0.7),
+                  strokeWidth: 1.5,
+                  dashArray: [6, 4],
+                  label: HorizontalLineLabel(
+                    show: true,
+                    alignment: Alignment.topRight,
+                    padding: const EdgeInsets.only(right: 6, bottom: 2),
+                    style: AppTypography.labelSmall.copyWith(
+                      color: AppColors.caution,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 9.5,
+                    ),
+                    labelResolver: (line) =>
+                        'Caution (${cautionThreshold.toInt()}cm)',
                   ),
-                  labelResolver: (line) => 'Caution (${station.cautionThresholdCm.toInt()}cm)',
                 ),
-              ),
-              // Danger threshold line
-              HorizontalLine(
-                y: station.dangerThresholdCm,
-                color: AppColors.notPassable.withValues(alpha: 0.7),
-                strokeWidth: 1.5,
-                dashArray: [6, 4],
-                label: HorizontalLineLabel(
-                  show: true,
-                  alignment: Alignment.topRight,
-                  padding: const EdgeInsets.only(right: 6, bottom: 2),
-                  style: AppTypography.labelSmall.copyWith(
-                    color: AppColors.notPassable,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 9.5,
+              if (dangerThreshold != null)
+                HorizontalLine(
+                  y: dangerThreshold,
+                  color: AppColors.notPassable.withValues(alpha: 0.7),
+                  strokeWidth: 1.5,
+                  dashArray: [6, 4],
+                  label: HorizontalLineLabel(
+                    show: true,
+                    alignment: Alignment.topRight,
+                    padding: const EdgeInsets.only(right: 6, bottom: 2),
+                    style: AppTypography.labelSmall.copyWith(
+                      color: AppColors.notPassable,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 9.5,
+                    ),
+                    labelResolver: (line) =>
+                        'Danger (${dangerThreshold.toInt()}cm)',
                   ),
-                  labelResolver: (line) => 'Danger (${station.dangerThresholdCm.toInt()}cm)',
                 ),
-              ),
             ],
           ),
           lineBarsData: [

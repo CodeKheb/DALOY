@@ -62,6 +62,22 @@ class AppStrings {
   
   static const String conditionNotPassable = 'Not Passable';
   static const String conditionNotPassableDesc = 'Impassable to all vehicles';
+  static const String conditionUnavailableDesc =
+      'Passability cannot be determined';
+
+  // --- Data availability ---
+  static const String noReadingYet = 'No reading yet';
+  static const String noReadingsYet = 'No readings yet';
+  static const String locationNotSurveyed = 'Location not surveyed';
+  static const String noSurveyedLocations =
+      'No surveyed monitoring locations yet';
+  static const String thresholdsUnvalidated = 'Unofficial thresholds';
+  static const String unvalidatedThresholdsNote =
+      'Passability uses threshold values that are not officially validated.';
+  static const String locationDetailsUnconfirmed =
+      'Location details not confirmed';
+  static const String offlineShowingCachedData =
+      'Offline — showing saved data';
 
   // --- Freshness & Safety Warnings ---
   static const String freshnessCurrent = 'Current';

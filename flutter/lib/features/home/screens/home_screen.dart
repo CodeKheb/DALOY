@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../config/app_colors.dart';
 import '../../../config/app_sizes.dart';
+import '../../../config/app_strings.dart';
 import '../../../config/app_typography.dart';
 import '../../../data/repositories/station_repository.dart';
 import '../widgets/station_card.dart';
@@ -80,6 +81,29 @@ class HomeScreen extends ConsumerWidget {
                           'Live flood depth and vehicle passability advisories',
                           style: AppTypography.bodyMedium.copyWith(color: AppColors.textSecondary),
                         ),
+                        if (stations.any((s) =>
+                            s.thresholdsOfficiallyValidated == false)) ...[
+                          const SizedBox(height: AppSizes.spaceSm),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(
+                                Icons.info_outline_rounded,
+                                size: 14.0,
+                                color: AppColors.textSecondary,
+                              ),
+                              const SizedBox(width: 6.0),
+                              Expanded(
+                                child: Text(
+                                  AppStrings.unvalidatedThresholdsNote,
+                                  style: AppTypography.labelSmall.copyWith(
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ],
                     ),
                   );

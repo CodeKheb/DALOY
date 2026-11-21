@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../config/app_colors.dart';
 import '../../../config/app_sizes.dart';
+import '../../../config/app_strings.dart';
 import '../../../config/app_typography.dart';
 import '../../../core/models/monitoring_station.dart';
 import '../../../core/models/water_reading.dart';
@@ -48,10 +49,15 @@ class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetai
             return const Center(child: Text('Station not found'));
           }
 
-          final readings = station.historicalReadings;
+          final historyAsync =
+              ref.watch(historyReadingsProvider(widget.stationId));
+          final readings = historyAsync.value ?? const <WaterReading>[];
+          // No history means no 24h peak; never substitute the current level.
           final peakLevel = readings.isNotEmpty
               ? readings.map((r) => r.waterLevelCm).reduce((a, b) => a > b ? a : b)
-              : station.currentWaterLevelCm;
+              : null;
+          final conditionColor =
+              station.displayedCondition?.color ?? AppColors.unavailable;
 
           return SingleChildScrollView(
             padding: const EdgeInsets.symmetric(
@@ -82,7 +88,9 @@ class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetai
                                   ),
                                   const SizedBox(height: 2.0),
                                   Text(
-                                    station.municipality,
+                                    station.municipality.isEmpty
+                                        ? AppStrings.locationDetailsUnconfirmed
+                                        : station.municipality,
                                     style: AppTypography.bodyMedium,
                                   ),
                                 ],
@@ -94,6 +102,28 @@ class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetai
                             ),
                           ],
                         ),
+                        if (station.thresholdsOfficiallyValidated == false) ...[
+                          const SizedBox(height: AppSizes.spaceSm),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(
+                                Icons.info_outline_rounded,
+                                size: 14.0,
+                                color: AppColors.textSecondary,
+                              ),
+                              const SizedBox(width: 6.0),
+                              Expanded(
+                                child: Text(
+                                  AppStrings.unvalidatedThresholdsNote,
+                                  style: AppTypography.labelSmall.copyWith(
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                         const SizedBox(height: AppSizes.spaceLg),
                         // Stats summary strip
                         Container(
@@ -106,9 +136,15 @@ class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetai
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
                             children: [
-                              _buildStatColumn('Current', station.formattedWaterLevel, station.roadCondition.color),
+                              _buildStatColumn('Current', station.formattedWaterLevel, conditionColor),
                               Container(height: 32, width: 1, color: AppColors.cardBorder),
-                              _buildStatColumn('Peak (24h)', '${peakLevel.toStringAsFixed(1)} cm', AppColors.notPassable),
+                              _buildStatColumn(
+                                'Peak (24h)',
+                                peakLevel == null
+                                    ? AppStrings.waterLevelUnavailable
+                                    : '${peakLevel.toStringAsFixed(1)} cm',
+                                AppColors.notPassable,
+                              ),
                               Container(height: 32, width: 1, color: AppColors.cardBorder),
                               _buildStatColumn('Trend Rate', '+${station.rateOfRiseCmPerHour} cm/h', AppColors.textPrimary),
                             ],
@@ -153,6 +189,25 @@ class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetai
                 ),
                 const SizedBox(height: AppSizes.spaceMd),
 
+                if (historyAsync.isLoading)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: AppSizes.spaceSm),
+                    child: LinearProgressIndicator(
+                      color: AppColors.primary,
+                      backgroundColor: AppColors.surfaceVariant,
+                    ),
+                  ),
+                if (historyAsync.hasError)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSizes.spaceSm),
+                    child: Text(
+                      'Unable to load history: ${historyAsync.error}',
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: AppColors.caution,
+                      ),
+                    ),
+                  ),
+
                 // --- Water Level Chart ---
                 WaterLevelChart(
                   station: station,
@@ -167,16 +222,27 @@ class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetai
                 ),
                 const SizedBox(height: AppSizes.spaceSm),
                 Card(
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: readings.length > 8 ? 8 : readings.length,
-                    separatorBuilder: (context, idx) => const Divider(height: 1),
-                    itemBuilder: (context, idx) {
-                      final reading = readings[readings.length - 1 - idx];
-                      return _buildLogEntry(reading, station);
-                    },
-                  ),
+                  child: readings.isEmpty
+                      ? Padding(
+                          padding: const EdgeInsets.all(AppSizes.cardPadding),
+                          child: Text(
+                            AppStrings.noReadingsYet,
+                            style: AppTypography.bodyMedium.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        )
+                      : ListView.separated(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: readings.length > 8 ? 8 : readings.length,
+                          separatorBuilder: (context, idx) =>
+                              const Divider(height: 1),
+                          itemBuilder: (context, idx) {
+                            final reading = readings[readings.length - 1 - idx];
+                            return _buildLogEntry(reading, station);
+                          },
+                        ),
                 ),
               ],
             ),
@@ -208,14 +274,23 @@ class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetai
   Widget _buildLogEntry(WaterReading reading, MonitoringStation station) {
     final timeStr =
         '${reading.timestamp.hour.toString().padLeft(2, '0')}:${reading.timestamp.minute.toString().padLeft(2, '0')}';
-    final isDanger = reading.waterLevelCm >= station.dangerThresholdCm;
-    final isCaution = reading.waterLevelCm >= station.cautionThresholdCm;
+    final dangerThreshold = station.dangerThresholdCm;
+    final cautionThreshold = station.cautionThresholdCm;
+    final thresholdsAvailable =
+        dangerThreshold != null && cautionThreshold != null;
 
-    final Color statusColor = isDanger
-        ? AppColors.notPassable
-        : isCaution
-            ? AppColors.caution
-            : AppColors.safe;
+    final isDanger =
+        thresholdsAvailable && reading.waterLevelCm >= dangerThreshold;
+    final isCaution =
+        thresholdsAvailable && reading.waterLevelCm >= cautionThreshold;
+
+    final Color statusColor = !thresholdsAvailable
+        ? AppColors.unavailable
+        : isDanger
+            ? AppColors.notPassable
+            : isCaution
+                ? AppColors.caution
+                : AppColors.safe;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
@@ -244,11 +319,13 @@ class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetai
               borderRadius: BorderRadius.circular(6.0),
             ),
             child: Text(
-              isDanger
-                  ? 'Not Passable'
-                  : isCaution
-                      ? 'Caution'
-                      : 'Safe',
+              !thresholdsAvailable
+                  ? AppStrings.freshnessUnavailable
+                  : isDanger
+                      ? 'Not Passable'
+                      : isCaution
+                          ? 'Caution'
+                          : 'Safe',
               style: TextStyle(
                 fontSize: 11.0,
                 fontWeight: FontWeight.bold,

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../config/app_strings.dart';
 import '../core/widgets/daloy_app_bar.dart';
+import '../core/widgets/offline_banner.dart';
 import '../data/repositories/station_repository.dart';
 import '../features/history/screens/history_screen.dart';
 import '../features/history/screens/station_history_detail_screen.dart';
@@ -24,7 +25,12 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state, navigationShell) {
         return Scaffold(
           appBar: const DaloyAppBar(),
-          body: navigationShell,
+          body: Column(
+            children: [
+              const OfflineBanner(),
+              Expanded(child: navigationShell),
+            ],
+          ),
           bottomNavigationBar: NavigationBar(
             selectedIndex: navigationShell.currentIndex,
             onDestinationSelected: (index) {

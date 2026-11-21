@@ -37,7 +37,9 @@ class StationBottomSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isStale = station.freshness.isStale;
+    final condition = station.displayedCondition;
+    final lastUpdated = station.lastUpdated;
+    final isStale = station.freshness.isStale && lastUpdated != null;
 
     return Container(
       decoration: const BoxDecoration(
@@ -87,7 +89,9 @@ class StationBottomSheet extends ConsumerWidget {
 
           // --- Municipality — Inter Regular, muted slate ---
           Text(
-            station.municipality,
+            station.municipality.isEmpty
+                ? AppStrings.locationDetailsUnconfirmed
+                : station.municipality,
             style: AppTypography.bodyMedium.copyWith(
               color: AppColors.textSecondary,
               fontFamily: 'Inter',
@@ -97,9 +101,9 @@ class StationBottomSheet extends ConsumerWidget {
 
           // --- Passability advisory — plain colored text, no capsule/border/emoji ---
           Text(
-            station.roadCondition.description,
+            condition?.description ?? AppStrings.conditionUnavailableDesc,
             style: AppTypography.bodyMedium.copyWith(
-              color: station.roadCondition.color,
+              color: condition?.color ?? AppColors.unavailable,
               fontWeight: FontWeight.w500,
               fontSize: 13.0,
             ),
@@ -111,7 +115,7 @@ class StationBottomSheet extends ConsumerWidget {
             Text(
               AppStrings.staleNotice.replaceAll(
                 '{time}',
-                _formatRelativeTime(station.lastUpdated),
+                _formatRelativeTime(lastUpdated),
               ),
               style: AppTypography.labelSmall.copyWith(
                 color: AppColors.caution,

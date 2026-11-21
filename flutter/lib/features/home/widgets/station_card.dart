@@ -47,12 +47,15 @@ class StationCard extends StatelessWidget {
 
   /// Builds the passability guidance text (Line 3) — plain colored text, NO pill background, border, or emoji
   Widget _buildPassabilityGuidance() {
+    final condition = station.displayedCondition;
     final isStale = station.freshness.isStale;
     final isStaleSafe = station.isStaleSafeReading;
-    final color = (isStale || isStaleSafe)
-        ? station.roadCondition.color.withValues(alpha: 0.5) // desaturated for stale
-        : station.roadCondition.color;
-    final text = station.roadCondition.description;
+    final color = condition == null
+        ? AppColors.unavailable
+        : (isStale || isStaleSafe)
+            ? condition.color.withValues(alpha: 0.5) // desaturated for stale
+            : condition.color;
+    final text = condition?.description ?? AppStrings.conditionUnavailableDesc;
 
     return Text(
       text,
@@ -67,7 +70,17 @@ class StationCard extends StatelessWidget {
   /// Builds the bottom-right timestamp (Line 5 right side) — stale-aware
   Widget _buildTimestamp() {
     final isStale = station.freshness.isStale;
-    final diff = DateTime.now().difference(station.lastUpdated);
+    final lastUpdated = station.lastUpdated;
+    if (lastUpdated == null) {
+      return Text(
+        AppStrings.noReadingYet,
+        style: AppTypography.labelSmall.copyWith(
+          color: AppColors.unavailable,
+          fontSize: 11.0,
+        ),
+      );
+    }
+    final diff = DateTime.now().difference(lastUpdated);
 
     String timeStr;
     if (diff.inMinutes < 1) {
@@ -118,7 +131,9 @@ class StationCard extends StatelessWidget {
               const SizedBox(height: 2.0),
               // --- Line 2: Municipality (bodyMedium, Inter Regular) ---
               Text(
-                station.municipality,
+                station.municipality.isEmpty
+                    ? AppStrings.locationDetailsUnconfirmed
+                    : station.municipality,
                 style: AppTypography.bodyMedium.copyWith(
                   color: AppColors.textSecondary,
                   fontFamily: 'Inter',

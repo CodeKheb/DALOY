@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import '../../../config/app_colors.dart';
 import '../../../config/app_sizes.dart';
 import '../../../config/app_strings.dart';
 import '../../../config/app_typography.dart';
 import '../../../core/models/monitoring_station.dart';
-import '../../../core/models/road_condition.dart';
-import '../../../core/models/data_freshness.dart';
 import '../../../data/repositories/station_repository.dart';
 import 'station_history_detail_screen.dart';
 
@@ -65,11 +62,25 @@ class HistoryScreen extends ConsumerWidget {
               final isStale = station.freshness.isStale;
 
               // Calculate peak from historical readings
+              // The list has no history loaded; only claim a peak when history
+              // is actually present. Never label the current level as a peak.
               final peakLevel = station.historicalReadings.isNotEmpty
                   ? station.historicalReadings
                       .map((r) => r.waterLevelCm)
                       .reduce((a, b) => a > b ? a : b)
-                  : station.currentWaterLevelCm;
+                  : null;
+              final condition = station.displayedCondition;
+              final statusText = station.freshness.isUnavailable
+                  ? AppStrings.freshnessUnavailable
+                  : isStale
+                      ? AppStrings.freshnessStale
+                      : condition?.description ??
+                          AppStrings.conditionUnavailableDesc;
+              final statusColor = station.freshness.isUnavailable
+                  ? AppColors.unavailable
+                  : isStale
+                      ? AppColors.caution
+                      : condition?.color ?? AppColors.unavailable;
 
               return Padding(
                 padding: const EdgeInsets.only(bottom: AppSizes.cardGap),
@@ -111,11 +122,9 @@ class HistoryScreen extends ConsumerWidget {
                           const SizedBox(height: AppSizes.spaceSm),
                           // --- Line 3: Passability Status Text (colored plain text, NO capsule) ---
                           Text(
-                            isStale ? AppStrings.freshnessStale : station.roadCondition.description,
+                            statusText,
                             style: AppTypography.bodyMedium.copyWith(
-                              color: isStale
-                                  ? AppColors.caution
-                                  : station.roadCondition.color,
+                              color: statusColor,
                               fontWeight: FontWeight.w500,
                               fontSize: 13.0,
                             ),
@@ -140,7 +149,9 @@ class HistoryScreen extends ConsumerWidget {
                                   ),
                                   const SizedBox(height: 2.0),
                                   Text(
-                                    'Peak: ${peakLevel.toStringAsFixed(1)} cm',
+                                    peakLevel == null
+                                        ? 'Peak: ${AppStrings.waterLevelUnavailable}'
+                                        : 'Peak: ${peakLevel.toStringAsFixed(1)} cm',
                                     style: AppTypography.labelSmall.copyWith(
                                       color: AppColors.textSecondary,
                                     ),
@@ -166,7 +177,18 @@ class HistoryScreen extends ConsumerWidget {
   }
 
   Widget _buildTimestamp(MonitoringStation station, bool isStale) {
-    final diff = DateTime.now().difference(station.lastUpdated);
+    final lastUpdated = station.lastUpdated;
+    if (lastUpdated == null) {
+      return Text(
+        AppStrings.noReadingYet,
+        style: AppTypography.labelSmall.copyWith(
+          color: AppColors.unavailable,
+          fontSize: 11.0,
+        ),
+      );
+    }
+
+    final diff = DateTime.now().difference(lastUpdated);
 
     String timeStr;
     if (diff.inMinutes < 1) {

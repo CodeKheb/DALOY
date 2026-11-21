@@ -3,6 +3,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import '../../config/app_colors.dart';
 import '../../config/app_sizes.dart';
+import '../../config/app_strings.dart';
+import '../../config/app_typography.dart';
 import '../models/monitoring_station.dart';
 
 /// Lightweight, touch-disabled OpenStreetMap preview widget for Station Cards.
@@ -20,7 +22,41 @@ class StationMiniMap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // `0,0` is a placeholder: never render map tiles or a marker there.
+    if (!station.hasSurveyedLocation) {
+      return Container(
+        height: height,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: AppColors.surfaceVariant,
+          borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+          border: Border.all(color: AppColors.cardBorder, width: 1.0),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.location_off_outlined,
+              color: AppColors.textMuted,
+              size: 20.0,
+            ),
+            const SizedBox(height: 4.0),
+            Text(
+              AppStrings.locationNotSurveyed,
+              style: AppTypography.labelSmall.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     final location = LatLng(station.latitude, station.longitude);
+    final markerColor =
+        station.displayedCondition?.color ?? AppColors.unavailable;
+    final markerIcon =
+        station.displayedCondition?.icon ?? Icons.cloud_off_rounded;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppSizes.radiusMd),
@@ -57,7 +93,7 @@ class StationMiniMap extends StatelessWidget {
                         height: 32.0,
                         child: Container(
                           decoration: BoxDecoration(
-                            color: station.roadCondition.color,
+                            color: markerColor,
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white, width: 2.0),
                             boxShadow: const [
@@ -69,7 +105,7 @@ class StationMiniMap extends StatelessWidget {
                             ],
                           ),
                           child: Icon(
-                            station.roadCondition.icon,
+                            markerIcon,
                             color: Colors.white,
                             size: 16.0,
                           ),

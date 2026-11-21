@@ -6,7 +6,8 @@ import '../models/road_condition.dart';
 /// - Safe: Static solid green marker with water icon
 /// - Caution & Not Passable: 1.8s expanding and fading radar pulse halo (1.0x → 2.5x, opacity 0.6 → 0.0)
 class AnimatedDangerMarker extends StatefulWidget {
-  final RoadCondition condition;
+  /// `null` renders a neutral unavailable marker with no pulse.
+  final RoadCondition? condition;
   final bool isSelected;
   final VoidCallback? onTap;
 
@@ -43,17 +44,20 @@ class _AnimatedDangerMarkerState extends State<AnimatedDangerMarker>
       CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
     );
 
-    if (widget.condition.isDangerous) {
+    if (_isDangerous(widget.condition)) {
       _controller.repeat();
     }
   }
 
+  static bool _isDangerous(RoadCondition? condition) =>
+      condition?.isDangerous ?? false;
+
   @override
   void didUpdateWidget(covariant AnimatedDangerMarker oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.condition.isDangerous && !_controller.isAnimating) {
+    if (_isDangerous(widget.condition) && !_controller.isAnimating) {
       _controller.repeat();
-    } else if (!widget.condition.isDangerous && _controller.isAnimating) {
+    } else if (!_isDangerous(widget.condition) && _controller.isAnimating) {
       _controller.stop();
       _controller.reset();
     }
@@ -67,7 +71,11 @@ class _AnimatedDangerMarkerState extends State<AnimatedDangerMarker>
 
   @override
   Widget build(BuildContext context) {
-    final Color markerColor = widget.condition.color;
+    final condition = widget.condition;
+    final Color markerColor = condition?.color ?? AppColors.unavailable;
+    final IconData markerIcon =
+        condition?.icon ?? Icons.cloud_off_rounded;
+    final bool isDangerous = _isDangerous(condition);
 
     return GestureDetector(
       onTap: widget.onTap,
@@ -80,7 +88,7 @@ class _AnimatedDangerMarkerState extends State<AnimatedDangerMarker>
             alignment: Alignment.center,
             children: [
               // --- Pulsing Halo (Only for Dangerous Locations) ---
-              if (widget.condition.isDangerous)
+              if (isDangerous)
                 AnimatedBuilder(
                   animation: _controller,
                   builder: (context, child) {
@@ -119,7 +127,7 @@ class _AnimatedDangerMarkerState extends State<AnimatedDangerMarker>
                 ),
                 child: Center(
                   child: Icon(
-                    widget.condition.icon,
+                    markerIcon,
                     color: Colors.white,
                     size: widget.isSelected ? 20.0 : 16.0,
                   ),
