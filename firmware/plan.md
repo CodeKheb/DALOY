@@ -58,7 +58,7 @@ firmware/
 |---|---|---|
 | `include/daloy_config.h` | All tunables and pin assignments in one place: `NODE_ID`, `POINT_ID`, `SAMPLE_INTERVAL_MS`, `PIN_TRIG`, `PIN_ECHO`, `MOUNT_HEIGHT_CM`, `ULTRASONIC_SAMPLES`. | Hardcode pins or IDs elsewhere. |
 | `lib/UltrasonicSensor/*` | Owns triggering, timing, filtering, and the depth arithmetic. Returns `false` for invalid readings. | Publish from inside the driver. Touch Firebase. |
-| `lib/UuidGenerator/*` | Owns RFC 4122 v4 UUID generation for `telemetryUUID`, using the ESP32 hardware RNG. | Seed a PRNG by hand, or reuse a UUID. |
+| `lib/UuidGenerator/*` | Owns RFC 4122 v4 UUID generation for the history `readingId`, using the ESP32 hardware RNG. | Seed a PRNG by hand, or reuse a UUID. |
 | `src/web/server.*` | Network + time. Every blocking wait is **bounded** and returns status. `nowMs()` gives epoch ms. | Add unbounded `while (!WiFi.status())` loops. |
 | `src/web/firebase.*` | Auth lifecycle, readiness, and the single multipath write. Owns the JSON shape. | Change field names/paths without updating the contract in §5. |
 | `src/main.cpp` | Policy: when to sample, when to skip, telemetry UUID, logging. | Do heavy sensor/network work inline; call the modules. |
@@ -120,7 +120,7 @@ wrong, say so in the PR description rather than silently changing it.
    this library *splits* a path like `"a/b/c"` into nested JSON, which destroys
    the meaning of a path key. A PATCH to `/` with literal path keys is the only
    way to get "history + latest" in one atomic request.
-4. **`readingId` is the node-generated `telemetryUUID`.** Atomicity requires the
+4. **`readingId` is a node-generated UUID path key.** Atomicity requires the
    child key to exist before the request; a Firebase `push()` would be a second
    round trip and could land out of sync with the latest-value write. A UUID also
    removes the old `"<measuredAt>-<sequenceNumber>"` reboot hazard: the counter
@@ -128,7 +128,8 @@ wrong, say so in the PR description rather than silently changing it.
    treat the ID as **opaque**.
 5. **No publish without a valid clock.** `measuredAt` comes from NTP;
    `isClockValid()` gates publishing so a 1970 timestamp is never written.
-   `receivedAt` is the server-side truth for ordering regardless.
+   RTDB rules accept a latest reading only when its `measuredAt` is newer;
+   `receivedAt` records cloud arrival time and supports latency analysis.
 6. **Invalid pings are not published.** "No echo" and out-of-range (>400 cm,
    <2 cm) are not water data. A small negative depth (dry road within 5 cm
    tolerance) is clamped to 0; larger negatives are rejected.
@@ -150,15 +151,13 @@ Written as **one** PATCH to `/` per sample, so history and latest are atomic:
     "nodeId": "NODE-001",
     "waterLevelCm": 12.34,
     "measuredAt": 1790000000123,
-    "receivedAt": { ".sv": "timestamp" },
-    "telemetryUUID": "3f8a1c2e-9b4d-4c7a-8e12-5d6f7a8b9c0d"
+    "receivedAt": { ".sv": "timestamp" }
   },
   "latestReadings/POINT-001": {
     "nodeId": "NODE-001",
     "waterLevelCm": 12.34,
     "measuredAt": 1790000000123,
-    "receivedAt": { ".sv": "timestamp" },
-    "telemetryUUID": "3f8a1c2e-9b4d-4c7a-8e12-5d6f7a8b9c0d"
+    "receivedAt": { ".sv": "timestamp" }
   }
 }
 ```
@@ -169,7 +168,7 @@ Written as **one** PATCH to `/` per sample, so history and latest are atomic:
 | `waterLevelCm` | number | **Water depth in cm** (mount height − measured distance). Not the raw distance. |
 | `measuredAt` | integer | Epoch **milliseconds** from NTP, node clock. |
 | `receivedAt` | integer | Server-side epoch **milliseconds**, resolved by RTDB from `{".sv":"timestamp"}`. |
-| `telemetryUUID` | string | RFC 4122 v4 UUID generated on the node with `esp_random()`. Unique per reading and across reboots; never reused. |
+| `readingId` | path key | RFC 4122 v4 UUID generated on the node; unique per reading and across reboots. It is not a field in the stored record. |
 
 Path tree in full:
 
@@ -189,12 +188,11 @@ Notes agents and the app team must not get wrong:
 - `measuredAt` is **ms**, not seconds. Node clock may drift; `receivedAt` is
   authoritative for ordering.
 - `readingId` is opaque. Do not parse it. Do not sort by it.
-- `latestReadings/<pointId>` carries all five fields, including
-  `telemetryUUID` and `receivedAt` — not a reduced subset.
-- RTDB is schemaless: it will **accept** a wrong shape and the app will show
-  `null`/cast errors. There is currently **no `.validate` rule**; the only
-  shapes on record are this section, `firebase.cpp`, and the sample documents in
-  `firebase/schema/` (see §5.1).
+- `latestReadings/<pointId>` carries the four required record fields:
+  `nodeId`, `waterLevelCm`, `measuredAt`, and `receivedAt`.
+- RTDB rules supplied on 2026-11-22 validate the four required fields, allow an
+  optional numeric `sequenceNumber`, and reject unknown fields. The UUID belongs
+  only in the history path key, not in the telemetry object.
 
 ### 5.1 `firebase/schema/` — sample documents, not validators
 
@@ -206,19 +204,17 @@ change against them:
 |---|---|---|
 | `readings.json` | `/readings/<pointId>/<readingId>` | yes |
 | `latestReadings.json` | `/latestReadings/<pointId>` | yes |
-| `readingTelemetry.json` | one telemetry record | yes (it drives `telemetryUUID`) |
 | `devices.json` | `/devices/<nodeId>` | no |
 | `monitoringPoints.json` | `/monitoringPoints/<pointId>` | no |
 | `threshold.json` | `/thresholds/current` | no |
 | `accountRoles.json` | `/accountRoles/<uid>` | no |
 
-Decided (2026-11-20): `firebase/schema/readingTelemetry.json` is authoritative,
-so the node sends **`telemetryUUID`** (a v4 UUID string) and no
-`sequenceNumber`. The published rules still validate the old name and reject
-unknown fields, so **writes will be denied until the Firebase owner adds
-`telemetryUUID` to the rules** and the harness in
-`firebase/security-rules-tests` is updated to match. Do not "fix" a denial by
-sending both fields — the rules reject unknown ones.
+The deployed rules supplied on 2026-11-22 require the four record fields,
+permit (but do not require) a numeric `sequenceNumber`, and reject unknown
+fields. The firmware sends the four required fields and omits `sequenceNumber`.
+It generates a UUID for the history `readingId` path only; `telemetryUUID` is
+not sent as a record field. Do not add both fields or change this contract
+without coordinating with the Firebase and Flutter owners.
 
 Provisioning is not optional. The rules only authorize a device whose
 `devices/<nodeId>` has `isActive: true`, whose `authUid` matches the signed-in
@@ -356,7 +352,7 @@ Database.push(...) then Database.set(...)   // two requests, not atomic
    timeout, and a Wi-Fi retry adds a 10 s connect wait plus 5 s delay. At a 10 s
    sample interval this is survivable but not robust; a non-blocking redesign is
    a known follow-up, not a bug.
-6. **Almost nothing survives reboot.** `telemetryUUID` is generated per reading,
+6. **Almost nothing survives reboot.** The history `readingId` UUID is generated per reading,
    so uniqueness no longer depends on saved state, but `MOUNT_HEIGHT_CM` is
    compiled in and there is no NVS usage yet.
 7. **A dead sensor is invisible.** Since invalid readings are not published, a
@@ -380,7 +376,7 @@ Database.push(...) then Database.set(...)   // two requests, not atomic
 | O7 | Persist mount height / baseline in NVS? (the sequence counter is gone — UUIDs are generated per reading) | §8.6 | Deferred, recommended |
 | O8 | Offline buffer for missed samples, or drop them? | Data gaps during Wi-Fi drop | Deferred for MVP |
 | O9 | Real CA certificate vs `setInsecure()` for the demo | Security posture | Deferred, accepted risk for demo |
-| O10 | **Decided 2026-11-20: `telemetryUUID`**, schema is authoritative. Firmware renamed; rules and the rules harness must follow. | Every publish is denied until the rules accept `telemetryUUID` and drop `sequenceNumber` | Firebase owner |
+| O10 | **Resolved 2026-11-22:** deployed rules require four fields; UUID is the history path key; `sequenceNumber` is optional and omitted. | None for payload shape | Done |
 
 ---
 
@@ -413,13 +409,13 @@ Database.push(...) then Database.set(...)   // two requests, not atomic
 
 - [ ] Firebase owner: create the project, enable Realtime Database, enable
       Email/Password auth, create one account per node.
-- [ ] Firebase owner: write rules allowing that account to write
-      `/readings/**` and `/latestReadings/**`, and read `/thresholds/current`.
-      Field validation must require a **string `telemetryUUID`** (O10).
+- [x] Firebase rules were supplied and reviewed: device writes are scoped to
+      the assigned point; records require `nodeId`, `waterLevelCm`,
+      `measuredAt`, and `receivedAt`; `sequenceNumber` is optional.
 - [ ] Add the four Firebase macros to the local `src/web/secrets.h`.
 - [ ] Flash and watch the console. Expected: `Firebase auth OK`, then a `SENT`
       line every 10 s with an RTT in the log.
-- [ ] Verify `/latestReadings/POINT-001` appears with all five fields and that
+- [ ] Verify `/latestReadings/POINT-001` appears with all four required fields and that
       `receivedAt` is a number, not an object.
 - [ ] Verify `/readings/POINT-001/<id>` accumulates one child per sample.
 - [ ] Record publish RTT over ≥20 samples; the target is <1000 ms.
@@ -434,9 +430,9 @@ Database.push(...) then Database.set(...)   // two requests, not atomic
 - [ ] Write the contract to a doc the app team owns (§5 is the current source).
 - [ ] Add RTDB `.validate` rules for field names/types, so a wrong-shape write
       fails loudly instead of becoming `null` in Dart.
-- [ ] Notify the app team explicitly: `readingId` is opaque, `waterLevelCm` is
-      depth, `measuredAt` is ms, `latestReadings` has all five fields, and the
-      counter field is `telemetryUUID` (v4 string, O10).
+- [ ] Notify the app team explicitly: `readingId` is an opaque UUID path key,
+      `waterLevelCm` is depth, `measuredAt` is ms, and records have four fields;
+      `sequenceNumber` is optional and omitted (O10).
 - [ ] Decide O5 and seed or deliberately skip the static paths.
 
 ### Phase 4 — Robustness (only if time remains before the demo)
