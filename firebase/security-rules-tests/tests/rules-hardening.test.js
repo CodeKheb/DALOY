@@ -230,14 +230,14 @@ describe("accountRoles deletion", () => {
   });
 });
 
-describe("telemetry contract mismatch with the firmware", () => {
-  it("denies the firmware payload because telemetryUUID is rejected as an unknown field", async () => {
-    await assertFails(set(ref(deviceDb(0), "readings/POINT-001/READING-FIRMWARE"), telemetry({
-      telemetryUUID: "3f8a1c2e-9b4d-4c7a-8e12-5d6f7a8b9c0d",
-    })));
+describe("firmware telemetry contract", () => {
+  it("accepts the four required fields with a UUID used only as the history path key", async () => {
+    await assertSucceeds(set(ref(deviceDb(0), "readings/POINT-001/3f8a1c2e-9b4d-4c7a-8e12-5d6f7a8b9c0d"), telemetry()));
   });
 
-  it("accepts the same reading only when it uses the rules' sequenceNumber field", async () => {
-    await assertSucceeds(set(ref(deviceDb(0), "readings/POINT-001/READING-SEQUENCE"), telemetry({ sequenceNumber: 1 })));
+  it("rejects telemetryUUID as an unknown record field", async () => {
+    await assertFails(set(ref(deviceDb(0), "readings/POINT-001/READING-WITH-UUID-FIELD"), telemetry({
+      telemetryUUID: "3f8a1c2e-9b4d-4c7a-8e12-5d6f7a8b9c0d",
+    })));
   });
 });
