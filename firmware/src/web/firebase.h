@@ -8,7 +8,6 @@ struct Reading {
   String readingId;       // local child key under /readings/<pointId>
   float waterLevelCm;     // water DEPTH in cm
   int64_t measuredAt;     // epoch ms from NTP
-  String telemetryUUID;   // RFC 4122 v4 UUID, unique per reading
 };
 
 // Creates the TLS client, signs in with the node's Firebase Auth account and
