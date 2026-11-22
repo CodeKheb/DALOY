@@ -10,8 +10,14 @@ static UltrasonicSensor waterSensor(PIN_TRIG, PIN_ECHO);
 
 static uint32_t lastSampleMs = 0;
 static uint32_t lastAuthAttemptMs = 0;
+#if defined(FIREBASE_DUMMY_PUBLISH_ONCE)
+static bool dummyPublishAttempted = false;
+#endif
 
 static constexpr uint32_t AUTH_RETRY_INTERVAL_MS = 30000;
+#if defined(FIREBASE_DUMMY_PUBLISH_ONCE)
+static constexpr float DUMMY_WATER_LEVEL_CM = 12.34f;
+#endif
 
 static void onNetworkUp() {
 #if !defined(FIREBASE_CONNECTIVITY_TEST_ONLY)
@@ -21,6 +27,36 @@ static void onNetworkUp() {
   lastAuthAttemptMs = 0;  // allow an immediate auth attempt if needed
 }
 
+#if defined(FIREBASE_DUMMY_PUBLISH_ONCE)
+static void publishDummyOnce() {
+  if (dummyPublishAttempted || !firebaseReady()) {
+    return;
+  }
+
+  if (!isClockValid() && !syncTime(10000)) {
+    Serial.println("Clock invalid; dummy publish postponed");
+    return;
+  }
+
+  // Set before sending so a failed request cannot cause repeated synthetic writes.
+  dummyPublishAttempted = true;
+
+  Reading reading;
+  reading.readingId = generateUuid();
+  reading.waterLevelCm = DUMMY_WATER_LEVEL_CM;
+  reading.measuredAt = nowMs();
+
+  uint32_t rttMs = 0;
+  const bool ok = publishReading(reading, &rttMs);
+  Serial.printf("DUMMY %s waterLevelCm=%.2f measuredAt=%lld readingId=%s in %lu ms\n",
+                ok ? "SENT" : "FAILED",
+                reading.waterLevelCm,
+                (long long)reading.measuredAt,
+                reading.readingId.c_str(),
+                (unsigned long)rttMs);
+}
+#endif
+
 void setup() {
   Serial.begin(115200);
   delay(300);
@@ -28,10 +64,15 @@ void setup() {
   Serial.println("DALOY node starting");
   Serial.printf("nodeId=%s pointId=%s\n", NODE_ID, POINT_ID);
 
-#if !defined(FIREBASE_CONNECTIVITY_TEST_ONLY)
+#if !defined(FIREBASE_CONNECTIVITY_TEST_ONLY) && \
+    !defined(FIREBASE_DUMMY_PUBLISH_ONCE)
   waterSensor.begin();
 #else
+#if defined(FIREBASE_CONNECTIVITY_TEST_ONLY)
   Serial.println("CONNECTIVITY TEST ONLY: sensor sampling and RTDB operations disabled");
+#else
+  Serial.println("DUMMY PUBLISH TEST: one synthetic RTDB write will be attempted");
+#endif
 #endif
 
   if (connectWiFi(20000)) {
@@ -42,6 +83,9 @@ void setup() {
     if (firebaseReady()) {
       Serial.println("Firebase Authentication succeeded; no RTDB operation attempted");
     }
+#endif
+#if defined(FIREBASE_DUMMY_PUBLISH_ONCE)
+    publishDummyOnce();
 #endif
   } else {
     Serial.println("No Wi-Fi yet; will retry from loop()");
@@ -75,6 +119,18 @@ void loop() {
   return;
 #endif
 
+#if defined(FIREBASE_DUMMY_PUBLISH_ONCE)
+  if (!firebaseReady() &&
+      millis() - lastAuthAttemptMs >= AUTH_RETRY_INTERVAL_MS) {
+    lastAuthAttemptMs = millis();
+    Serial.println("Retrying Firebase Authentication...");
+    firebaseBegin();
+  }
+  publishDummyOnce();
+  delay(50);
+  return;
+#endif
+
   if (!firebaseReady() &&
       millis() - lastAuthAttemptMs >= AUTH_RETRY_INTERVAL_MS) {
     lastAuthAttemptMs = millis();
@@ -101,23 +157,21 @@ void loop() {
   }
 
   Reading reading;
+  reading.readingId = generateUuid();
   reading.waterLevelCm = depthCm;
   reading.measuredAt = nowMs();
-  reading.telemetryUUID = generateUuid();
 
   // The readingId must exist before the request so history and latest can be
-  // written in one multipath update. It is not a Firebase push ID; clients
-  // should treat it as an opaque key. Using the UUID keeps history keys unique
-  // across reboots, where the old per-boot counter restarted at 0.
-  reading.readingId = reading.telemetryUUID;
+  // written in one multipath update. The UUID is only a path key; the deployed
+  // rules reject telemetryUUID as a field inside the reading object.
 
   uint32_t rttMs = 0;
   const bool ok = publishReading(reading, &rttMs);
 
-  Serial.printf("%s waterLevelCm=%.2f measuredAt=%lld uuid=%s in %lu ms\n",
+  Serial.printf("%s waterLevelCm=%.2f measuredAt=%lld readingId=%s in %lu ms\n",
                 ok ? "SENT  " : "FAILED",
                 reading.waterLevelCm,
                 (long long)reading.measuredAt,
-                reading.telemetryUUID.c_str(),
+                reading.readingId.c_str(),
                 (unsigned long)rttMs);
 }
