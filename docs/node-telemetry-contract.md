@@ -287,12 +287,12 @@ These are unresolved and must not be silently decided in code.
 
 | Item | Status |
 | --- | --- |
-| `telemetryUUID` | `firebase/schema/readingTelemetry.json` and `firmware/src/web/firebase.cpp` include a `telemetryUUID` string alongside the four fields above. The captured working request and successful response contain **no** `telemetryUUID`, and `firebase/security-rules-tests/README.md` records that the current rules reject it (and expect a numeric `sequenceNumber`), which would deny every firmware publish. Either the field is dropped from the schema and firmware, or the rules are updated to validate it. |
+| `telemetryUUID` | Resolved from the deployed rules supplied on 2026-11-22: `telemetryUUID` is not a telemetry field and is rejected by `$other: false`. The firmware uses a UUID as the `readingId` path key only. |
 | Duplicate-reading handling | Rules currently deny a replayed reading ID rather than treating it as idempotent. A firmware retry path that reuses IDs will fail silently at the rule layer. |
 | Token refresh exchange | Wire shape is specified in Section 3 from Firebase's documented API, not from a capture of this project. Worth confirming against a real device, particularly refresh-token rotation and its persistence in NVS. |
-| Payload `sequenceNumber` | Named in project documentation and asserted by the rules tests, but absent from both the captured request and the current schema sample. |
+| Payload `sequenceNumber` | The deployed rules permit an optional numeric `sequenceNumber`; it is not required and the firmware omits it. |
 | `receivedAt` clock authority | Captured behavior shows server-time substitution. Any offline queue design must keep this field server-assigned while preserving the original `measuredAt`. |
-| Rule version | The rules exercised by the capture are unknown; the rules-test harness is the reference for expected authorizations. |
+| Rule version | Firebase Console rules supplied on 2026-11-22 are the reference for the current payload. Update the ignored emulator rules copy before running local rules tests. |
 
 Do not change these without coordinating firmware, schema, Security Rules, and the Flutter models together (AGENTS.md §10.3).
 
@@ -303,7 +303,6 @@ Do not change these without coordinating firmware, schema, Security Rules, and t
 | Path | Purpose |
 | --- | --- |
 | `firebase/dtos/node-telemetry/` | Request/response DTO payloads for this contract |
-| `firebase/schema/readingTelemetry.json` | Per-reading field sample |
 | `firebase/schema/readings.json`, `latestReadings.json` | Path envelopes for history and latest |
 | `firebase/schema/devices.json`, `accountRoles.json` | Device-to-point and role bindings the rules read |
 | `firmware/src/web/firebase.cpp` | Current node implementation of both steps |

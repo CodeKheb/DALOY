@@ -369,7 +369,7 @@ These are unresolved. Do not settle them silently in client code.
 | Threshold values | `isOfficiallyValidated: false`. The current numbers are placeholders, not road-safety guidance, and must stay visibly unvalidated. |
 | Timestamp unit | Rules only assert `isNumber`. Epoch **milliseconds** is assumed here and matches firmware `measuredAt` plus server `receivedAt`; confirm against real records before shipping date formatting. |
 | `sequenceNumber` | Allowed and typed by the rules, but the current firmware writes none. Treat as optional and expect it to be absent; do not synthesize it. |
-| `telemetryUUID` | Present in the firmware contract, absent from the captured payloads, and rejected as an unknown field by the current rules. If it ever appears in `readings`, mobile parsing must be revisited with the node contract. |
+| `telemetryUUID` | Not part of the telemetry object. A UUID is used only as the history `readingId` path key; the deployed rules reject `telemetryUUID` as an unknown field. |
 | Historical indexing | No `.indexOn` for `measuredAt` in the published rules; ordered history reads report an unspecified index and degrade as data grows. |
 | Freshness window | Not approved. No duration may be hardcoded. |
 | Monitoring-point coordinates and road names | Placeholders (`0,0`, `"TBD"`). Not real locations. |

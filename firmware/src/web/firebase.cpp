@@ -89,8 +89,7 @@ static void appendReadingFields(String &out, const String &prefix,
   out += "\"" + prefix + "/waterLevelCm\":" + waterLevel + ",";
   out += "\"" + prefix + "/measuredAt\":" + measuredAt + ",";
   // Server timestamp: RTDB replaces {".":"sv"} with server time.
-  out += "\"" + prefix + "/receivedAt\":{\".sv\":\"timestamp\"},";
-  out += "\"" + prefix + "/telemetryUUID\":\"" + r.telemetryUUID + "\"";
+  out += "\"" + prefix + "/receivedAt\":{\".sv\":\"timestamp\"}";
 }
 
 static String buildMultipathBody(const Reading &r) {

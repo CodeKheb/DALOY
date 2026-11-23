@@ -48,9 +48,14 @@ The cross-check happens only when telemetry is written. Nothing validates `accou
 
 Realtime Database rules authorize each operation; they do not transform a device write into an atomic history-plus-latest update. The suite checks history and latest paths independently. It cannot prove that application writes update both records atomically or that a client retry is idempotent.
 
-## Firmware contract mismatch (blocking for device publishes)
+## Firmware contract
 
-The rules in this revision still validate a numeric `sequenceNumber` and reject every unknown field. The firmware in `firmware/src/web/firebase.cpp` publishes `telemetryUUID` (a v4 UUID string) and no `sequenceNumber`, and `firebase/schema/readingTelemetry.json` is the agreed contract, so **every device publish is denied by these rules**. `tests/rules-hardening.test.js` pins this denial so the gap cannot close silently. Aligning the rules means adding a string `telemetryUUID` validate rule (and deciding whether `sequenceNumber` stays); that change belongs in the console rules, not in this harness.
+The deployed rules supplied on 2026-11-22 require `nodeId`, `waterLevelCm`,
+`measuredAt`, and `receivedAt`; they permit an optional numeric
+`sequenceNumber` and reject unknown fields. The firmware payload matches that
+shape. Its UUID is only the history child key (`readingId`), not a field in the
+telemetry object. Keep the emulator rules copy synchronized with the current
+Firebase Console rules before running this harness.
 
 ## Uncovered behavior recorded by the hardening suite
 
