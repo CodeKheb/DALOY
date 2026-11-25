@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -22,14 +24,40 @@ class MapScreen extends ConsumerStatefulWidget {
 
 class _MapScreenState extends ConsumerState<MapScreen> {
   final MapController _mapController = MapController();
-  static const LatLng _metroManilaCenter = LatLng(14.6450, 121.0350);
-  static const double _defaultZoom = 11.5;
-  static const double _focusedZoom = 15.0;
+  static const LatLng _sibacanCenter = LatLng(14.6896, 120.5464);
+  static const double _defaultZoom = 16.0;
+  static const double _focusedZoom = 17.0;
 
   String? _lastSelectedStationId;
+  List<LatLng> _sibacanPolygon = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSibacanBoundary();
+  }
+
+  Future<void> _loadSibacanBoundary() async {
+    final String geojsonString = await rootBundle.loadString('assets/sibacan_boundary.geojson');
+    final Map<String, dynamic> geojson = jsonDecode(geojsonString);
+    final List<dynamic> features = geojson['features'];
+
+    for (final feature in features) {
+      final geometry = feature['geometry'];
+      if (geometry['type'] == 'Polygon') {
+        final coordinates = geometry['coordinates'][0] as List<dynamic>;
+        _sibacanPolygon = coordinates.map((coord) {
+          // GeoJSON is [longitude, latitude]; LatLng is (latitude, longitude)
+          return LatLng(coord[1] as double, coord[0] as double);
+        }).toList();
+        break;
+      }
+    }
+    setState(() {});
+  }
 
   void _recenterOverview() {
-    _mapController.move(_metroManilaCenter, _defaultZoom);
+    _mapController.move(_sibacanCenter, _defaultZoom);
     // Reset map bearing/rotation to normal north-up view.
     _mapController.rotate(0);
   }
@@ -99,7 +127,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 options: MapOptions(
                   initialCenter: selectedStationId != null
                       ? _getStationCoordinates(stations, selectedStationId)
-                      : _metroManilaCenter,
+                      : _sibacanCenter,
                   initialZoom: selectedStationId != null ? _focusedZoom : _defaultZoom,
                   minZoom: 9.0,
                   maxZoom: 18.0,
@@ -108,6 +136,16 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                   TileLayer(
                     urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                     userAgentPackageName: 'com.daloy.floodmonitoring',
+                  ),
+                  PolygonLayer(
+                    polygons: <Polygon<Object>>[
+                      Polygon(
+                        points: _sibacanPolygon,
+                        color: AppColors.primary.withValues(alpha: 0.08),
+                        borderColor: AppColors.primary,
+                        borderStrokeWidth: 2.0,
+                      ),
+                    ],
                   ),
                   MarkerLayer(
                     markers: mappedStations.map((station) {
@@ -263,6 +301,6 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     if (station != null && station.hasSurveyedLocation) {
       return LatLng(station.latitude, station.longitude);
     }
-    return _metroManilaCenter;
+    return _sibacanCenter;
   }
 }

@@ -4,6 +4,7 @@ import '../../core/models/road_condition.dart';
 import '../../core/models/water_reading.dart';
 
 /// 3 initial realistic mock sensor nodes for DALOY.
+/// All stations are located in barangay Sibacan, Balanga City, Bataan, Philippines.
 /// Designed to test all core conditions:
 /// 1. Node 1: Live & Safe
 /// 2. Node 2: Live & Caution (Dangerous / Rising / Radar Pulse Marker)
@@ -12,10 +13,10 @@ final List<MonitoringStation> mockMonitoringStations = [
   // --- Station 1: Live & Safe ---
   MonitoringStation(
     id: 'station-01',
-    name: 'Tumana Bridge Crossing',
-    municipality: 'Marikina City',
-    latitude: 14.6542,
-    longitude: 121.1031,
+    name: 'Sibacan Bridge Crossing',
+    municipality: 'Sibacan',
+    latitude: 14.6892,
+    longitude: 120.5464,
     roadCondition: RoadCondition.safe,
     freshness: DataFreshness.current,
     currentWaterLevelCm: 32.5,
@@ -36,10 +37,10 @@ final List<MonitoringStation> mockMonitoringStations = [
   // --- Station 2: Live & Caution (Rising, Dangerous, Pulsing Marker) ---
   MonitoringStation(
     id: 'station-02',
-    name: 'Tullahan River Crossing',
-    municipality: 'Valenzuela City',
-    latitude: 14.6853,
-    longitude: 120.9754,
+    name: 'Sibacan River Crossing',
+    municipality: 'Sibacan',
+    latitude: 14.6880,
+    longitude: 120.5475,
     roadCondition: RoadCondition.caution,
     freshness: DataFreshness.current,
     currentWaterLevelCm: 68.4,
@@ -60,10 +61,10 @@ final List<MonitoringStation> mockMonitoringStations = [
   // --- Station 3: Stale Safe Reading (Crucial safety enforcement test) ---
   MonitoringStation(
     id: 'station-03',
-    name: 'San Juan River Low-Lying Corridor',
-    municipality: 'San Juan City',
-    latitude: 14.6025,
-    longitude: 121.0319,
+    name: 'Sibacan Low-Lying Corridor',
+    municipality: 'Sibacan',
+    latitude: 14.6895,
+    longitude: 120.5455,
     roadCondition: RoadCondition.safe,
     freshness: DataFreshness.stale, // STALE!
     currentWaterLevelCm: 38.0,

@@ -81,27 +81,6 @@ class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetai
                             fontSize: 20.0,
                           ),
                         ),
-                        const SizedBox(height: 2.0),
-                        Text(
-                          station.municipality.isEmpty
-                              ? AppStrings.locationDetailsUnconfirmed
-                              : station.municipality,
-                          style: AppTypography.bodyMedium.copyWith(
-                            color: AppColors.textSecondary,
-                            fontFamily: 'Inter',
-                          ),
-                        ),
-                        const SizedBox(height: AppSizes.spaceSm),
-                        Text(
-                          station.roadCondition?.description ??
-                              AppStrings.conditionUnavailableDesc,
-                          style: AppTypography.bodyMedium.copyWith(
-                            color: station.roadCondition?.color ??
-                                AppColors.unavailable,
-                            fontWeight: FontWeight.w500,
-                            fontSize: 13.0,
-                          ),
-                        ),
                         if (station.thresholdsOfficiallyValidated == false) ...[
                           const SizedBox(height: AppSizes.spaceSm),
                           Row(

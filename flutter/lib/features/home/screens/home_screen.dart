@@ -76,11 +76,6 @@ class HomeScreen extends ConsumerWidget {
                           'Monitored Roadways',
                           style: AppTypography.displayLarge.copyWith(fontSize: 26.0),
                         ),
-                        const SizedBox(height: 4.0),
-                        Text(
-                          'Live flood depth and vehicle passability advisories',
-                          style: AppTypography.bodyMedium.copyWith(color: AppColors.textSecondary),
-                        ),
                         if (stations.any((s) =>
                             s.thresholdsOfficiallyValidated == false)) ...[
                           const SizedBox(height: AppSizes.spaceSm),

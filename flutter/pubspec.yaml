@@ -75,6 +75,7 @@ flutter:
   # documents the required keys.
   assets:
     - .env
+    - assets/sibacan_boundary.geojson
 
   # To add assets to your application, add an assets section, like this:
   # assets:

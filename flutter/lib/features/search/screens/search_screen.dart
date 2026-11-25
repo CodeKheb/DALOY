@@ -324,9 +324,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                               ),
                                             ),
                                             const SizedBox(height: 2.0),
-                                            // --- Line 2: Municipality · water level · time ago ---
+                                            // --- Line 2: Water level · time ago ---
                                             Text(
-                                              '${station.municipality.isEmpty ? AppStrings.locationDetailsUnconfirmed : station.municipality}  ·  ${station.formattedWaterLevel}  ·  $timeStr',
+                                              '${station.formattedWaterLevel}  ·  $timeStr',
                                               style: AppTypography.bodyMedium.copyWith(
                                                 color: AppColors.textSecondary,
                                                 fontSize: 13.0,

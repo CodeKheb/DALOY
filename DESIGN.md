@@ -19,6 +19,7 @@
 - **Frontend Focus:** Exclusive implementation of the Flutter mobile client using mock data and decoupled repositories.
 - **Backend Readiness:** Clean separation of data models, repositories, and UI to allow plug-and-play Firebase Realtime Database integration later without screen refactoring.
 - **No official thresholds assumed:** All water levels and flood stage limits use clearly labeled illustrative mock telemetry.
+- **Mock Data Location:** All mock sensor stations are located in barangay Sibacan, Balanga City, Bataan, Philippines. Coordinates and station names reflect real monitored crossings in this area.
 
 ---
 
@@ -188,13 +189,15 @@ graph TD
 ```
 
 ### 7.1 Primary Landing Screen: Map-First Overview
-- **Landing Default:** Launching DALOY opens directly into the fullscreen **Map** viewport (`/map`), centered to frame all active sensor nodes.
+- **Landing Default:** Launching DALOY opens directly into the fullscreen **Map** viewport (`/map`), centered on barangay Sibacan, Balanga City, Bataan (14.6896° N, 120.5464° E) at zoom level 16 to frame all active sensor nodes clearly.
 - **Top App Bar:** Retains the persistent `DaloyAppBar` (`[Logo] DALOY` on left, Settings icon on right).
 - **Floating Search Bar:** Positioned over the map directly below the top bar:
   - **Left:** Compact DALOY logo icon badge (without text).
-  - **Right:** Search placeholder: *"Search monitored roads..."*.
+  - **Right:** Search placeholder: *"Search..."*.
 - **Camera State Preservation:** Camera position (pan/zoom) is preserved when switching between bottom tabs.
-- **Floating Recenter Button:** Located at bottom-right (`Icons.my_location_rounded`), resets viewport to frame all stations.
+- **Floating Recenter Button:** Located at bottom-right (`Icons.my_location_rounded`), resets viewport to frame all stations in barangay Sibacan, Balanga City, Bataan.
+- **Sibacan Boundary Border:** A translucent Hydro Blue polygon outline (`#0277BD`, 2.0px stroke, 8% fill) traces the exact barangay boundary (sourced from `assets/sibacan_boundary.geojson`, OpenStreetMap relation 3547957 / PSGC 0300803017). Always visible; never obscures markers or labels.
+- **Map Scrolling:** Unrestricted — users may pan and zoom freely across the map. No boundary restrictions are enforced in this version.
 - **Marker Animation:**
   - `Safe`: Static green pin with water drop icon.
   - `Caution` & `Not Passable`: Soft 2.0-second radar pulse ($1.0\times \rightarrow 2.0\times$, opacity $0.45 \rightarrow 0.0$) ensuring high visibility without visual clutter.
@@ -217,10 +220,17 @@ Accessed by tapping the floating search bar on the Map screen.
    - No status dots, no status words, no emojis in the row. The user reaches the full condition detail via the bottom sheet after tapping.
 4. **Empty State** — Plain centered message when no stations match the query:  
    *"No monitored road matches '[query]'."*  
-   Followed by a small muted note: *"DALOY currently monitors 3 sensor crossings."*  
+   Followed by a small muted note: *"DALOY currently monitors 3 sensor crossings in barangay Sibacan, Balanga City, Bataan."*  
    A plain text button: `Clear Search`.
 
 **Selection Action:** Tapping any row closes the search screen, returns to the Map, animates the camera to that station, and opens its detail bottom sheet.
+
+---
+
+### 7.2.1 Future Feature: Search Scope Limitation (Not Implemented)
+**Planned but not yet implemented.** Future versions may restrict search results to barangay Sibacan, Balanga City, Bataan only. Users would be able to pick a location/destination only within Sibacan. Auto-calculation of pathing between Sibacan locations is a further future consideration and is not part of the current scope.
+
+**Current behavior:** Search is not geographically restricted; results are limited to the 3 mock stations configured in the app.
 
 ---
 
@@ -270,11 +280,10 @@ The modal bottom sheet that appears when a marker is tapped or a search result i
     - **Line 3:** Passability guidance in plain colored text (same color rules as Monitoring)
     - **Line 4 (Footer Row):** Current water level (`42.0 cm`) and 24h peak (`Peak: 58.0 cm`) on the left; relative timestamp (`4m ago` or `3h ago (Stale)`) on the right.
   - The entire card is a single clean touch target. No buttons or chevrons inside the card.
-- **Detail Screen (`StationHistoryDetailScreen`):**
-  - **Stats Header:** Station name, municipality, and three unboxed inline metrics: current depth, 24h peak, and rate of rise. No capsule badges.
-  - **Time-Range Selector:** Clean quiet segment/choice chips (24h / 7d / 30d). No colored pill backgrounds.
-  - **Water-Level Chart (`fl_chart`):** Smooth hydro-blue curve with gradient fill and subtle dashed threshold reference lines (Caution, Danger).
-  - **Telemetry Log Table:** Clean rows. Each row: depth value · plain status text in its semantic color (`Safe` in green, `Caution` in amber, `Not Passable` in red) · timestamp. No colored pill containers around status words. Zero emojis.
+- **Detail Screen (`StationHistoryDetailScreen` → title "Analytics"):**
+  - **Linear header:** Station Name (Inter Bold) → Area/Municipality (Inter Regular, muted) → Passability guidance in plain colored text (no capsule, no border, no emoji)
+  - **Water-Level Chart Card:** `fl_chart` curve with gradient fill and dashed threshold lines. Choice chips (24h / 7d / 30d) inside the card header. Increased internal padding so content doesn't crowd the edges.
+  - **Telemetry Log Table:** Toggleable with an arrow-down indicator. Collapsed by default; tapping expands to show clean rows: depth value · plain status text · timestamp. No colored pill containers around status words. Zero emojis.
 
 ---
 

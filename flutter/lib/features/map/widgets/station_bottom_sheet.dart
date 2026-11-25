@@ -87,18 +87,6 @@ class StationBottomSheet extends ConsumerWidget {
           ),
           const SizedBox(height: 2.0),
 
-          // --- Municipality — Inter Regular, muted slate ---
-          Text(
-            station.municipality.isEmpty
-                ? AppStrings.locationDetailsUnconfirmed
-                : station.municipality,
-            style: AppTypography.bodyMedium.copyWith(
-              color: AppColors.textSecondary,
-              fontFamily: 'Inter',
-            ),
-          ),
-          const SizedBox(height: AppSizes.spaceMd),
-
           // --- Passability advisory — plain colored text, no capsule/border/emoji ---
           Text(
             condition?.description ?? AppStrings.conditionUnavailableDesc,

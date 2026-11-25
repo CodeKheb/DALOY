@@ -129,17 +129,6 @@ class StationCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 2.0),
-              // --- Line 2: Municipality (bodyMedium, Inter Regular) ---
-              Text(
-                station.municipality.isEmpty
-                    ? AppStrings.locationDetailsUnconfirmed
-                    : station.municipality,
-                style: AppTypography.bodyMedium.copyWith(
-                  color: AppColors.textSecondary,
-                  fontFamily: 'Inter',
-                ),
-              ),
-              const SizedBox(height: AppSizes.spaceSm),
               // --- Line 3: Passability Guidance — plain colored text, NO pill background ---
               _buildPassabilityGuidance(),
               const SizedBox(height: AppSizes.spaceMd),

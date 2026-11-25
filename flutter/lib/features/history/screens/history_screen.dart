@@ -48,11 +48,6 @@ class HistoryScreen extends ConsumerWidget {
                         'Historical Readings',
                         style: AppTypography.displayLarge.copyWith(fontSize: 26.0),
                       ),
-                      const SizedBox(height: 4.0),
-                      Text(
-                        'Select a roadway to inspect water level trends and sensor logs',
-                        style: AppTypography.bodyMedium.copyWith(color: AppColors.textSecondary),
-                      ),
                     ],
                   ),
                 );
@@ -111,15 +106,6 @@ class HistoryScreen extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(height: 2.0),
-                          // --- Line 2: Area / Municipality ---
-                          Text(
-                            station.municipality,
-                            style: AppTypography.bodyMedium.copyWith(
-                              color: AppColors.textSecondary,
-                              fontFamily: 'Inter',
-                            ),
-                          ),
-                          const SizedBox(height: AppSizes.spaceSm),
                           // --- Line 3: Passability Status Text (colored plain text, NO capsule) ---
                           Text(
                             statusText,
