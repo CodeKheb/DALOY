@@ -6,7 +6,6 @@ import '../../../config/app_strings.dart';
 import '../../../config/app_typography.dart';
 import '../../../core/models/monitoring_station.dart';
 import '../../../core/models/water_reading.dart';
-import '../../../core/widgets/road_condition_badge.dart';
 import '../../../data/repositories/station_repository.dart';
 import '../widgets/water_level_chart.dart';
 
@@ -25,7 +24,7 @@ class StationHistoryDetailScreen extends ConsumerStatefulWidget {
 
 class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetailScreen> {
   int _selectedRangeIndex = 0; // 0: 24h, 1: 7d, 2: 30d
-  final List<String> _ranges = ['24 Hours', '7 Days', '30 Days'];
+  bool _isLogExpanded = false;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +33,7 @@ class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetai
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Station Analytics'),
+        title: const Text('Analytics'),
         elevation: 0,
       ),
       body: stationAsync.when(
@@ -74,33 +73,34 @@ class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetai
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    station.name,
-                                    style: AppTypography.headlineMedium,
-                                  ),
-                                  const SizedBox(height: 2.0),
-                                  Text(
-                                    station.municipality.isEmpty
-                                        ? AppStrings.locationDetailsUnconfirmed
-                                        : station.municipality,
-                                    style: AppTypography.bodyMedium,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            RoadConditionBadge(
-                              condition: station.roadCondition,
-                              freshness: station.freshness,
-                            ),
-                          ],
+                        Text(
+                          station.name,
+                          style: AppTypography.headlineMedium.copyWith(
+                            fontFamily: 'Inter',
+                            fontWeight: FontWeight.bold,
+                            fontSize: 20.0,
+                          ),
+                        ),
+                        const SizedBox(height: 2.0),
+                        Text(
+                          station.municipality.isEmpty
+                              ? AppStrings.locationDetailsUnconfirmed
+                              : station.municipality,
+                          style: AppTypography.bodyMedium.copyWith(
+                            color: AppColors.textSecondary,
+                            fontFamily: 'Inter',
+                          ),
+                        ),
+                        const SizedBox(height: AppSizes.spaceSm),
+                        Text(
+                          station.roadCondition?.description ??
+                              AppStrings.conditionUnavailableDesc,
+                          style: AppTypography.bodyMedium.copyWith(
+                            color: station.roadCondition?.color ??
+                                AppColors.unavailable,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 13.0,
+                          ),
                         ),
                         if (station.thresholdsOfficiallyValidated == false) ...[
                           const SizedBox(height: AppSizes.spaceSm),
@@ -156,94 +156,19 @@ class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetai
                 ),
                 const SizedBox(height: AppSizes.spaceLg),
 
-                // --- Time-Range Selector Pills ---
-                Row(
-                  children: List.generate(_ranges.length, (index) {
-                    final isSelected = _selectedRangeIndex == index;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: AppSizes.spaceSm),
-                      child: ChoiceChip(
-                        label: Text(_ranges[index]),
-                        selected: isSelected,
-                        selectedColor: AppColors.primary,
-                        backgroundColor: AppColors.surface,
-                        labelStyle: TextStyle(
-                          color: isSelected ? Colors.white : AppColors.textPrimary,
-                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                          fontSize: 12.5,
-                        ),
-                        side: BorderSide(
-                          color: isSelected ? AppColors.primary : AppColors.cardBorder,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppSizes.radiusPill),
-                        ),
-                        onSelected: (selected) {
-                          if (selected) {
-                            setState(() => _selectedRangeIndex = index);
-                          }
-                        },
-                      ),
-                    );
-                  }),
-                ),
-                const SizedBox(height: AppSizes.spaceMd),
-
-                if (historyAsync.isLoading)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: AppSizes.spaceSm),
-                    child: LinearProgressIndicator(
-                      color: AppColors.primary,
-                      backgroundColor: AppColors.surfaceVariant,
-                    ),
-                  ),
-                if (historyAsync.hasError)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSizes.spaceSm),
-                    child: Text(
-                      'Unable to load history: ${historyAsync.error}',
-                      style: AppTypography.bodyMedium.copyWith(
-                        color: AppColors.caution,
-                      ),
-                    ),
-                  ),
-
-                // --- Water Level Chart ---
+                // --- Water Level Chart (with range pills inside card) ---
                 WaterLevelChart(
                   station: station,
                   readings: readings,
+                  selectedRange: _selectedRangeIndex,
+                  onRangeChanged: (index) {
+                    setState(() => _selectedRangeIndex = index);
+                  },
                 ),
                 const SizedBox(height: AppSizes.spaceXl),
 
-                // --- Timestamped Historical Sensor Log ---
-                Text(
-                  'Telemetry Log Entries',
-                  style: AppTypography.titleMedium,
-                ),
-                const SizedBox(height: AppSizes.spaceSm),
-                Card(
-                  child: readings.isEmpty
-                      ? Padding(
-                          padding: const EdgeInsets.all(AppSizes.cardPadding),
-                          child: Text(
-                            AppStrings.noReadingsYet,
-                            style: AppTypography.bodyMedium.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        )
-                      : ListView.separated(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: readings.length > 8 ? 8 : readings.length,
-                          separatorBuilder: (context, idx) =>
-                              const Divider(height: 1),
-                          itemBuilder: (context, idx) {
-                            final reading = readings[readings.length - 1 - idx];
-                            return _buildLogEntry(reading, station);
-                          },
-                        ),
-                ),
+                // --- Timestamped Historical Sensor Log (toggleable) ---
+                _buildLogToggle(station, readings),
               ],
             ),
           );
@@ -335,6 +260,71 @@ class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetai
           ),
         ],
       ),
+    );
+  }
+
+  // --- Toggleable Log Entries ---
+  Widget _buildLogToggle(MonitoringStation station, List<WaterReading> readings) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        InkWell(
+          onTap: () => setState(() => _isLogExpanded = !_isLogExpanded),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSizes.screenMargin,
+              vertical: AppSizes.spaceSm,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Log Entries',
+                  style: AppTypography.titleMedium,
+                ),
+                Icon(
+                  _isLogExpanded
+                      ? Icons.keyboard_arrow_up_rounded
+                      : Icons.keyboard_arrow_down_rounded,
+                  size: 18.0,
+                  color: AppColors.textSecondary,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_isLogExpanded)
+          Padding(
+            padding: const EdgeInsets.only(
+              left: AppSizes.screenMargin,
+              right: AppSizes.screenMargin,
+              bottom: AppSizes.spaceXl,
+            ),
+            child: Card(
+              child: readings.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.all(AppSizes.cardPadding),
+                      child: Text(
+                        AppStrings.noReadingsYet,
+                        style: AppTypography.bodyMedium.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: readings.length > 8 ? 8 : readings.length,
+                      separatorBuilder: (context, idx) =>
+                          const Divider(height: 1),
+                      itemBuilder: (context, idx) {
+                        final reading = readings[readings.length - 1 - idx];
+                        return _buildLogEntry(reading, station);
+                      },
+                    ),
+            ),
+          ),
+      ],
     );
   }
 }

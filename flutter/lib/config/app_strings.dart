@@ -39,7 +39,7 @@ class AppStrings {
   static const String navAbout = 'About DALOY';
 
   // --- Search ---
-  static const String searchPlaceholder = 'Search monitored roads...';
+  static const String searchPlaceholder = 'Search...';
   static const String searchSummaryTotal = 'Monitored';
   static const String searchSummarySafe = 'Safe';
   static const String searchSummaryCaution = 'Caution';
