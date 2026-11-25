@@ -94,13 +94,6 @@ final GoRouter appRouter = GoRouter(
               path: '/history',
               builder: (context, state) => const HistoryScreen(),
             ),
-            GoRoute(
-              path: 'detail/:id',
-              builder: (context, state) {
-                final id = state.pathParameters['id'] ?? 'station-01';
-                return StationHistoryDetailScreen(stationId: id);
-              },
-            ),
           ],
         ),
       ],
@@ -111,6 +104,14 @@ final GoRouter appRouter = GoRouter(
       parentNavigatorKey: _rootNavigatorKey,
       path: '/search',
       builder: (context, state) => const SearchScreen(),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootNavigatorKey,
+      path: '/history/detail/:id',
+      builder: (context, state) {
+        final id = state.pathParameters['id'] ?? 'station-01';
+        return StationHistoryDetailScreen(stationId: id);
+      },
     ),
     GoRoute(
       parentNavigatorKey: _rootNavigatorKey,
