@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -27,16 +28,13 @@ class MapScreen extends ConsumerStatefulWidget {
 class _MapScreenState extends ConsumerState<MapScreen>
     with SingleTickerProviderStateMixin {
   final MapController _mapController = MapController();
-  static const LatLng _sibacanCenter = LatLng(14.6896, 120.5464);
-  static const double _defaultZoom = 16.0;
+  static const LatLng _sibacanCenter = LatLng(14.6910, 120.5465);
+  static const double _defaultZoom = 15.0;
   static const double _focusedZoom = 17.0;
 
   String? _lastSelectedStationId;
+  bool _isMapReady = false;
   List<LatLng> _sibacanPolygon = [];
-
-  /// Half-span in degrees latitude for a ~166.5 m status segment (83.25 m each side).
-  static const double _segmentHalfSpanLat = 0.00075;
-
   List<List<LatLng>> _roadPolylines = [];
   late final AnimationController _dashAnimationController;
 
@@ -55,25 +53,6 @@ class _MapScreenState extends ConsumerState<MapScreen>
   void dispose() {
     _dashAnimationController.dispose();
     super.dispose();
-  }
-
-  Future<void> _loadSibacanBoundary() async {
-    final String geojsonString = await rootBundle.loadString('assets/sibacan_boundary.geojson');
-    final Map<String, dynamic> geojson = jsonDecode(geojsonString);
-    final List<dynamic> features = geojson['features'];
-
-    for (final feature in features) {
-      final geometry = feature['geometry'];
-      if (geometry['type'] == 'Polygon') {
-        final coordinates = geometry['coordinates'][0] as List<dynamic>;
-        _sibacanPolygon = coordinates.map((coord) {
-          // GeoJSON is [longitude, latitude]; LatLng is (latitude, longitude)
-          return LatLng(coord[1] as double, coord[0] as double);
-        }).toList();
-        break;
-      }
-    }
-    setState(() {});
   }
 
   /// Loads road geometry from the bundled GeoJSON asset.
@@ -123,6 +102,7 @@ class _MapScreenState extends ConsumerState<MapScreen>
         setState(() {
           _roadPolylines = parsedPolylines;
         });
+        _scheduleOverviewFit();
       }
     } catch (e, stack) {
       debugPrint('Error loading sibacan_roads.geojson: $e\n$stack');
@@ -130,9 +110,15 @@ class _MapScreenState extends ConsumerState<MapScreen>
   }
 
   void _recenterOverview() {
-    _mapController.move(_sibacanCenter, _defaultZoom);
-    // Reset map bearing/rotation to normal north-up view.
-    _mapController.rotate(0);
+    if (_sibacanPolygon.isNotEmpty && _roadPolylines.isNotEmpty) {
+      _fitOverviewTo([
+        ..._sibacanPolygon,
+        ..._roadPolylines.expand((line) => line),
+      ]);
+    } else {
+      _mapController.move(_sibacanCenter, _defaultZoom);
+      _mapController.rotate(0);
+    }
   }
 
   void _focusStation(MonitoringStation station) {
@@ -151,7 +137,8 @@ class _MapScreenState extends ConsumerState<MapScreen>
     StationBottomSheet.show(context, station);
   }
 
-  /// Builds status polylines for all surveyed stations.
+  /// Builds status polylines for all surveyed stations, following the closest
+  /// bundled road geometry instead of imposing a fixed north-south direction.
   ///
   /// Stations with current, known conditions get a solid color segment.
   /// Stations with stale or unavailable data get an animated grey dashed segment.
@@ -162,20 +149,24 @@ class _MapScreenState extends ConsumerState<MapScreen>
     for (final station in mappedStations) {
       if (!station.hasSurveyedLocation) continue;
 
-      final pStart = LatLng(
-        station.latitude - _segmentHalfSpanLat,
-        station.longitude,
-      );
-      final pEnd = LatLng(
-        station.latitude + _segmentHalfSpanLat,
-        station.longitude,
-      );
+      final roadSegment = _roadSegmentNear(station, halfLengthMeters: 85);
+      if (roadSegment.length < 2) continue;
 
       final isStaleOrUnavailable =
           station.freshness != DataFreshness.current ||
               station.displayedCondition == null;
 
       if (isStaleOrUnavailable) {
+        // White backing prevents the blue road line from bleeding through dash gaps.
+        polylines.add(
+          Polyline(
+            points: roadSegment,
+            strokeWidth: 7.0,
+            color: Colors.white.withValues(alpha: 0.92),
+            strokeCap: StrokeCap.round,
+          ),
+        );
+
         const int cycleCount = 6;
         const double dashRatio = 0.55;
         final double phase = _dashAnimationController.value;
@@ -184,16 +175,13 @@ class _MapScreenState extends ConsumerState<MapScreen>
           final double u1 = (i + phase) / cycleCount;
           final double u2 = u1 + (dashRatio / cycleCount);
 
-          final double s = u1.clamp(0.0, 1.0);
-          final double e = u2.clamp(0.0, 1.0);
+          final double s = u1.clamp(0.0, 1.0).toDouble();
+          final double e = u2.clamp(0.0, 1.0).toDouble();
 
           if (e > s) {
             polylines.add(
               Polyline(
-                points: [
-                  _interpolateLatLng(pStart, pEnd, s),
-                  _interpolateLatLng(pStart, pEnd, e),
-                ],
+                points: _slicePath(roadSegment, s, e),
                 strokeWidth: 6.0,
                 color: AppColors.unavailable,
                 strokeCap: StrokeCap.round,
@@ -204,7 +192,7 @@ class _MapScreenState extends ConsumerState<MapScreen>
       } else {
         polylines.add(
           Polyline(
-            points: [pStart, pEnd],
+            points: roadSegment,
             strokeWidth: 6.0,
             color: station.displayedCondition!.color,
             strokeCap: StrokeCap.round,
@@ -216,12 +204,174 @@ class _MapScreenState extends ConsumerState<MapScreen>
     return polylines;
   }
 
-  /// Linearly interpolates between two [LatLng] points by factor [t] (0.0–1.0).
-  LatLng _interpolateLatLng(LatLng p1, LatLng p2, double t) {
-    return LatLng(
-      p1.latitude + (p2.latitude - p1.latitude) * t,
-      p1.longitude + (p2.longitude - p1.longitude) * t,
+  List<LatLng> _roadSegmentNear(
+    MonitoringStation station, {
+    required double halfLengthMeters,
+  }) {
+    List<LatLng>? bestLine;
+    var bestIndex = -1;
+    var bestT = 0.0;
+    var bestDistanceSquared = double.infinity;
+    final origin = LatLng(station.latitude, station.longitude);
+
+    for (final line in _roadPolylines) {
+      for (var i = 0; i < line.length - 1; i++) {
+        final a = line[i];
+        final b = line[i + 1];
+        final cosLat = math.cos(origin.latitude * math.pi / 180);
+        final ax = (a.longitude - origin.longitude) * 111320 * cosLat;
+        final ay = (a.latitude - origin.latitude) * 111320;
+        final bx = (b.longitude - origin.longitude) * 111320 * cosLat;
+        final by = (b.latitude - origin.latitude) * 111320;
+        final dx = bx - ax;
+        final dy = by - ay;
+        final lengthSquared = dx * dx + dy * dy;
+        if (lengthSquared == 0) continue;
+        final t = (-(ax * dx + ay * dy) / lengthSquared)
+            .clamp(0.0, 1.0)
+            .toDouble();
+        final px = ax + t * dx;
+        final py = ay + t * dy;
+        final distanceSquared = px * px + py * py;
+        if (distanceSquared < bestDistanceSquared) {
+          bestDistanceSquared = distanceSquared;
+          bestLine = line;
+          bestIndex = i;
+          bestT = t;
+        }
+      }
+    }
+    if (bestLine == null || bestIndex < 0 || bestDistanceSquared > 250 * 250) {
+      return const [];
+    }
+
+    final cumulative = <double>[0];
+    for (var i = 1; i < bestLine.length; i++) {
+      cumulative.add(cumulative.last + _distanceMeters(bestLine[i - 1], bestLine[i]));
+    }
+    final centerDistance = cumulative[bestIndex] +
+        (cumulative[bestIndex + 1] - cumulative[bestIndex]) * bestT;
+    final startDistance =
+        math.max(0.0, centerDistance - halfLengthMeters).toDouble();
+    final endDistance =
+        math.min(cumulative.last, centerDistance + halfLengthMeters).toDouble();
+    if (endDistance <= startDistance) return const [];
+
+    final points = <LatLng>[_pointAtDistance(bestLine, cumulative, startDistance)];
+    for (var i = 1; i < bestLine.length - 1; i++) {
+      if (cumulative[i] > startDistance && cumulative[i] < endDistance) {
+        points.add(bestLine[i]);
+      }
+    }
+    points.add(_pointAtDistance(bestLine, cumulative, endDistance));
+    return points;
+  }
+
+  void _scheduleOverviewFit() {
+    if (!_isMapReady || _sibacanPolygon.isEmpty || _roadPolylines.isEmpty) return;
+    if (ref.read(selectedStationIdProvider) != null) return;
+
+    final scopePoints = <LatLng>[
+      ..._sibacanPolygon,
+      ..._roadPolylines.expand((line) => line),
+    ];
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_isMapReady || ref.read(selectedStationIdProvider) != null) {
+        return;
+      }
+      _fitOverviewTo(scopePoints);
+    });
+  }
+
+  void _fitOverviewTo(List<LatLng> points) {
+    if (!_isMapReady || points.isEmpty) return;
+    _mapController.fitCamera(
+      CameraFit.bounds(
+        bounds: LatLngBounds.fromPoints(points),
+        padding: const EdgeInsets.fromLTRB(44, 132, 44, 96),
+      ),
     );
+    _mapController.rotate(0);
+  }
+
+  Future<void> _loadSibacanBoundary() async {
+    try {
+      final geojsonString =
+          await rootBundle.loadString('assets/sibacan_boundary.geojson');
+      final geojson = jsonDecode(geojsonString) as Map<String, dynamic>;
+      final features = geojson['features'] as List<dynamic>? ?? [];
+      for (final feature in features) {
+        final geometry = feature['geometry'] as Map<String, dynamic>?;
+        final type = geometry?['type'] as String?;
+        List<dynamic>? outerRing;
+        if (type == 'Polygon') {
+          final rings = geometry!['coordinates'] as List<dynamic>;
+          if (rings.isNotEmpty) {
+            outerRing = rings.first as List<dynamic>;
+          }
+        } else if (type == 'MultiPolygon') {
+          final polygons = geometry!['coordinates'] as List<dynamic>;
+          if (polygons.isNotEmpty) {
+            final rings = polygons.first as List<dynamic>;
+            if (rings.isNotEmpty) {
+              outerRing = rings.first as List<dynamic>;
+            }
+          }
+        }
+        if (outerRing == null || outerRing.isEmpty) continue;
+        final polygon = outerRing.map((coordinate) {
+          final point = coordinate as List<dynamic>;
+          return LatLng(
+            (point[1] as num).toDouble(),
+            (point[0] as num).toDouble(),
+          );
+        }).toList(growable: false);
+        if (!mounted) return;
+        setState(() => _sibacanPolygon = polygon);
+        _scheduleOverviewFit();
+        return;
+      }
+    } catch (error, stackTrace) {
+      debugPrint('Error loading sibacan_boundary.geojson: $error\n$stackTrace');
+    }
+  }
+
+  double _distanceMeters(LatLng a, LatLng b) {
+    final meanLat = (a.latitude + b.latitude) * math.pi / 360;
+    final dx = (b.longitude - a.longitude) * 111320 * math.cos(meanLat);
+    final dy = (b.latitude - a.latitude) * 111320;
+    return math.sqrt(dx * dx + dy * dy);
+  }
+
+  LatLng _pointAtDistance(List<LatLng> line, List<double> cumulative, double target) {
+    for (var i = 0; i < cumulative.length - 1; i++) {
+      if (target <= cumulative[i + 1]) {
+        final span = cumulative[i + 1] - cumulative[i];
+        final t = span == 0 ? 0.0 : (target - cumulative[i]) / span;
+        return LatLng(
+          line[i].latitude + (line[i + 1].latitude - line[i].latitude) * t,
+          line[i].longitude + (line[i + 1].longitude - line[i].longitude) * t,
+        );
+      }
+    }
+    return line.last;
+  }
+
+  List<LatLng> _slicePath(List<LatLng> path, double start, double end) {
+    final cumulative = <double>[0];
+    for (var i = 1; i < path.length; i++) {
+      cumulative.add(cumulative.last + _distanceMeters(path[i - 1], path[i]));
+    }
+    final total = cumulative.last;
+    if (total == 0) return const [];
+    final points = <LatLng>[_pointAtDistance(path, cumulative, total * start)];
+    for (var i = 1; i < path.length - 1; i++) {
+      if (cumulative[i] > total * start && cumulative[i] < total * end) {
+        points.add(path[i]);
+      }
+    }
+    points.add(_pointAtDistance(path, cumulative, total * end));
+    return points;
   }
 
   @override
@@ -289,6 +439,10 @@ class _MapScreenState extends ConsumerState<MapScreen>
                   initialZoom: selectedStationId != null ? _focusedZoom : _defaultZoom,
                   minZoom: 9.0,
                   maxZoom: 18.0,
+                  onMapReady: () {
+                    _isMapReady = true;
+                    _scheduleOverviewFit();
+                  },
                 ),
                 children: [
                   // 1. OSM Base Tiles
@@ -297,34 +451,46 @@ class _MapScreenState extends ConsumerState<MapScreen>
                         'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                     userAgentPackageName: 'com.daloy.floodmonitoring',
                   ),
-                  // 2. Neutral road network overlay
+                  // 2. Barangay context remains visible under road overlays.
+                  PolygonLayer(
+                    polygons: <Polygon<Object>>[
+                      if (_sibacanPolygon.isNotEmpty)
+                        Polygon(
+                          points: _sibacanPolygon,
+                          color: AppColors.primary.withValues(alpha: 0.07),
+                          borderColor: AppColors.primary.withValues(alpha: 0.72),
+                          borderStrokeWidth: 2.2,
+                          pattern: StrokePattern.dashed(segments: const [8, 6]),
+                        ),
+                    ],
+                  ),
+                  // 3. Road casing keeps the mapped line legible over tiles/boundary.
                   PolylineLayer(
                     polylines: _roadPolylines.map((points) {
                       return Polyline(
                         points: points,
-                        strokeWidth: 4.0,
-                        color: AppColors.textMuted.withValues(alpha: 0.40),
+                        strokeWidth: 7.0,
+                        color: Colors.white.withValues(alpha: 0.9),
                         strokeCap: StrokeCap.round,
                       );
                     }).toList(),
                   ),
-                  // 3. Status segments — solid or animated dashed by freshness
+                  PolylineLayer(
+                    polylines: _roadPolylines.map((points) {
+                      return Polyline(
+                        points: points,
+                        strokeWidth: 4.5,
+                        color: AppColors.primary.withValues(alpha: 0.92),
+                        strokeCap: StrokeCap.round,
+                      );
+                    }).toList(),
+                  ),
+                  // 4. Status segments — solid or animated dashed by freshness
                   AnimatedBuilder(
                     animation: _dashAnimationController,
                     builder: (context, _) => PolylineLayer(
                       polylines: _buildStatusSegments(mappedStations),
                     ),
-                  ),
-                  // 4. Sibacan barangay boundary polygon
-                  PolygonLayer(
-                    polygons: <Polygon<Object>>[
-                      Polygon(
-                        points: _sibacanPolygon,
-                        color: AppColors.primary.withValues(alpha: 0.08),
-                        borderColor: AppColors.primary,
-                        borderStrokeWidth: 2.0,
-                      ),
-                    ],
                   ),
                   // 5. Sensor node markers (interactive, topmost)
                   MarkerLayer(
@@ -348,6 +514,25 @@ class _MapScreenState extends ConsumerState<MapScreen>
                     }).toList(),
                   ),
                 ],
+              ),
+
+              Positioned(
+                top: 104.0,
+                left: AppSizes.screenMargin,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.surface.withValues(alpha: 0.94),
+                    borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+                    border: Border.all(color: AppColors.cardBorder),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    child: Text(
+                      'Sibacan Road · Balanga City',
+                      style: AppTypography.labelSmall.copyWith(color: AppColors.primary),
+                    ),
+                  ),
+                ),
               ),
 
               if (mappedStations.isEmpty)

@@ -2,7 +2,7 @@
 
 > **Feature ID:** MAP-001
 > **Feature Area:** Map / Visualization
-> **Status:** `IMPLEMENTED`
+> **Status:** `IN PROGRESS`
 > **Last Edited:** 2026-11-26
 > **Author:** ryles (via /grill-me session)
 
@@ -12,7 +12,7 @@
 
 Add a road network overlay to the existing `flutter_map` viewport, visually distinguishing monitored national/provincial roads from the surrounding OpenStreetMap base tiles. The overlay draws:
 
-1. A **neutral road polyline** tracing the full road geometry that runs through the Sibacan monitoring area.
+1. A **mapped road network overlay** emphasizing Sibacan Road and local streets within the Sibacan barangay boundary.
 2. A **status segment** — a short, thick highlighted polyline centered on each active sensor node's coordinates — color-coded by that node's current passability classification.
 3. A **compact legend badge** overlaid on the map explaining the status colors.
 
@@ -24,9 +24,9 @@ This feature is display-only. It does not change classification logic, Firebase 
 
 | Decision | Choice | Notes |
 |---|---|---|
-| Road scope | National/provincial roads through Sibacan | Not the entire Balanga City network |
+| Road scope | Sibacan Road and its monitored stretch | Do not frame the overview around the entire barangay boundary |
 | Road geometry source | Bundled local GeoJSON asset | Same pattern as `sibacan_boundary.geojson` |
-| Road line coloring | Full road = neutral; segments = status color | Passability colors only on sensor-node segments |
+| Road line coloring | Mapped roads = blue with white casing; segments = status color | Passability colors only on sensor-node segments |
 | Segment coverage | ~100-200 m stretch centered on each node | Only for stations with `hasSurveyedLocation == true` |
 | Stale / Unavailable display | Dashed / animated polyline pattern | Never silently show a stale reading as current |
 | Legend | Compact chip/badge overlaid on map | Bottom-left, stacked above OSM attribution |
@@ -37,7 +37,7 @@ This feature is display-only. It does not change classification logic, Firebase 
 ## Constraints
 
 - Sensor node coordinates are **currently placeholders (0, 0)**. Status segments will only render when `station.hasSurveyedLocation == true`.
-- The road GeoJSON shipped for initial development is a **placeholder** approximated around `(14.6896, 120.5464)`. It must be replaced with surveyed/accurate road data before final deployment.
+- The road GeoJSON is sourced from OpenStreetMap and includes OSM way IDs and ODbL attribution. It is mapped data, not a field survey of sensor placements.
 - Passability classification remains entirely in Flutter (see AGENTS.md §3.3). The road overlay reads existing `station.displayedCondition` — it does not introduce new classification logic.
 - Threshold values remain `isOfficiallyValidated: false`. The overlay must not imply greater authority than the underlying data supports.
 - Never treat a stale or unavailable reading as Safe. The dashed-segment style must be visually distinct from any status color.
@@ -48,7 +48,7 @@ This feature is display-only. It does not change classification logic, Firebase 
 
 | File | Change |
 |---|---|
-| `assets/sibacan_roads.geojson` | **New** — bundled road geometry asset (placeholder) |
+| `assets/sibacan_roads.geojson` | **New** — bundled OSM road network for Sibacan |
 | `pubspec.yaml` | Register `assets/sibacan_roads.geojson` |
 | `lib/features/map/screens/map_screen.dart` | Load road GeoJSON, add PolylineLayers, add legend widget |
 | `lib/features/map/widgets/road_legend_badge.dart` | **New** — compact legend overlay widget |
@@ -87,16 +87,15 @@ Extend `MapScreen` to load `sibacan_roads.geojson` during `initState`, parsing a
 
 ---
 
-### T3 — Render neutral road polyline layer
-`STATUS: DONE` · `LAST EDITED: 2026-11-26`
+### T3 — Render road polyline layer
+`STATUS: IN PROGRESS` · `LAST EDITED: 2026-11-26`
 
 Add a `PolylineLayer` to the `FlutterMap` children (positioned below the existing
-`PolygonLayer` and `MarkerLayer`) that draws the full road geometry in a neutral road color.
+`PolygonLayer` and `MarkerLayer`) that draws the mapped road network distinctly over the tiles and boundary fill.
 
 **Visual spec:**
-- Color: `AppColors.textMuted` at ~40% opacity (or a dedicated muted road color).
-- Stroke width: `4.0` logical pixels.
-- Render order: above the base tile layer, below the boundary polygon and markers.
+- White casing: `7.0` logical pixels; road line: primary blue at `4.5` logical pixels.
+- Render order: above the base tiles and boundary polygon, below status segments and markers.
 
 **Acceptance criteria:**
 - Road lines are visible on the map at zoom levels 14-18.
@@ -105,11 +104,12 @@ Add a `PolylineLayer` to the `FlutterMap` children (positioned below the existin
 ---
 
 ### T4 — Compute and render status segments
-`STATUS: DONE` · `LAST EDITED: 2026-11-26`
+`STATUS: IN PROGRESS` · `LAST EDITED: 2026-11-26`
 
-For each `MonitoringStation` where `hasSurveyedLocation == true`, generate a short polyline
-segment centered on `(station.latitude, station.longitude)` spanning approximately 100-200 m
-along the road axis. Render these segments in a second `PolylineLayer` above the neutral road layer.
+For each `MonitoringStation` where `hasSurveyedLocation == true`, project the station onto
+the nearest mapped road geometry and generate a short polyline following that road for
+approximately 100-200 m around the projected point. Never synthesize a fixed north-south
+direction for the segment. Render these segments above the neutral road layer.
 
 **Color mapping:**
 
@@ -154,19 +154,31 @@ card overlaid in the map's bottom-left corner, stacked above the existing OSM at
 
 ---
 
-### T6 — Replace placeholder road GeoJSON with surveyed data
-`STATUS: PLANNED` · `LAST EDITED: 2026-11-26`
+### T6 — Replace placeholder road GeoJSON with mapped data
+`STATUS: IN PROGRESS` · `LAST EDITED: 2026-11-26`
 
-> BLOCKED ON: Field survey or JOSM/QGIS export of actual road geometry in Sibacan.
-
-Replace the placeholder `sibacan_roads.geojson` with accurate road geometry derived from
-field data or a verified Overpass API export. Update `properties.name` to reflect actual
-road names when confirmed.
+The synthetic line was replaced with Sibacan Road and local streets exported from the
+OpenStreetMap map API. The geometry is mapped data, not field-surveyed sensor placement.
+Confirm the overlay visually against the base tiles and retain OSM attribution.
 
 **Acceptance criteria:**
 - Road lines visually align with the actual roads visible on the OSM base tile.
-- Placeholder comment is removed from the GeoJSON.
+- GeoJSON identifies OSM way IDs and includes ODbL attribution.
 - Road names match confirmed monitoring-point `roadName` values from Firebase.
+
+### T7 — Scope map to Sibacan and keep road lines visible
+`STATUS: IN PROGRESS` · `LAST EDITED: 2026-11-26`
+
+Frame the overview around the Sibacan Road geometry, identify the road in the map UI,
+and make the road overlay visually distinct from the OpenStreetMap tile styling. The
+road geometry is mapped data and is not a substitute for a field survey.
+
+**Acceptance criteria:**
+- The initial overview fits the Sibacan Road geometry and barangay boundary with room for map controls.
+- The map visibly identifies Sibacan Road, Balanga City.
+- The Sibacan barangay boundary remains visible beneath the road overlays.
+- The road overlay is clearly visible above the base tiles and below markers.
+- Road geometry source and attribution remain visible in the asset metadata.
 
 ---
 

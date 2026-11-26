@@ -1,63 +1,366 @@
 {
-  "type": "FeatureCollection",
-  "generator": "DALOY-Road-Network-Synthesizer",
-  "timestamp": "2026-11-26T12:00:00Z",
-  "features": [
-    {
-      "type": "Feature",
-      "id": "way/macarthur_highway_placeholder",
-      "properties": {
-        "name": "MacArthur Highway (Placeholder)",
-        "ref": "Route 301",
-        "highway": "primary",
-        "is_placeholder": true
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [120.5461, 14.6930],
-          [120.5462, 14.6912],
-          [120.5464, 14.6896],
-          [120.5466, 14.6880],
-          [120.5468, 14.6860]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "id": "way/sibacan_road_placeholder",
-      "properties": {
-        "name": "Sibacan Road (Placeholder)",
-        "highway": "secondary",
-        "is_placeholder": true
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [120.5430, 14.6898],
-          [120.5445, 14.6897],
-          [120.5464, 14.6896],
-          [120.5480, 14.6893],
-          [120.5495, 14.6890]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "id": "way/sibacan_river_crossing_access",
-      "properties": {
-        "name": "River Crossing Access Road (Placeholder)",
-        "highway": "service",
-        "is_placeholder": true
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [120.5464, 14.6896],
-          [120.5472, 14.6885],
-          [120.5478, 14.6878]
-        ]
-      }
-    }
-  ]
+    "copyright":  "(c) OpenStreetMap contributors; data available under ODbL.",
+    "features":  [
+                     {
+                         "properties":  {
+                                            "osm_ids":  [
+                                                            "28400847",
+                                                            "264060763",
+                                                            "264060766",
+                                                            "99692187"
+                                                        ],
+                                            "is_placeholder":  false,
+                                            "highway":  "tertiary",
+                                            "name":  "Sibacan Road",
+                                            "osm_id":  "28400847"
+                                        },
+                         "id":  "way/28400847+264060763+264060766+99692187",
+                         "type":  "Feature",
+                         "geometry":  {
+                                          "coordinates":  [
+                                                              [
+                                                                  120.5476708,
+                                                                  14.683776
+                                                              ],
+                                                              [
+                                                                  120.5473458,
+                                                                  14.6847608
+                                                              ],
+                                                              [
+                                                                  120.5471922,
+                                                                  14.6852103
+                                                              ],
+                                                              [
+                                                                  120.5469007,
+                                                                  14.6861985
+                                                              ],
+                                                              [
+                                                                  120.5469087,
+                                                                  14.6862801
+                                                              ],
+                                                              [
+                                                                  120.5469751,
+                                                                  14.6864621
+                                                              ],
+                                                              [
+                                                                  120.5470054,
+                                                                  14.6865695
+                                                              ],
+                                                              [
+                                                                  120.5472297,
+                                                                  14.6874914
+                                                              ],
+                                                              [
+                                                                  120.5472213,
+                                                                  14.6878313
+                                                              ],
+                                                              [
+                                                                  120.5472209,
+                                                                  14.6880027
+                                                              ],
+                                                              [
+                                                                  120.5472781,
+                                                                  14.6887677
+                                                              ],
+                                                              [
+                                                                  120.5473541,
+                                                                  14.6892583
+                                                              ],
+                                                              [
+                                                                  120.5474414,
+                                                                  14.6896381
+                                                              ],
+                                                              [
+                                                                  120.5474725,
+                                                                  14.689799
+                                                              ],
+                                                              [
+                                                                  120.5474394,
+                                                                  14.6898427
+                                                              ],
+                                                              [
+                                                                  120.5474569,
+                                                                  14.689938
+                                                              ],
+                                                              [
+                                                                  120.5474277,
+                                                                  14.690002
+                                                              ],
+                                                              [
+                                                                  120.5473942,
+                                                                  14.6900565
+                                                              ],
+                                                              [
+                                                                  120.5473165,
+                                                                  14.690133
+                                                              ],
+                                                              [
+                                                                  120.5467976,
+                                                                  14.6905427
+                                                              ]
+                                                          ],
+                                          "type":  "LineString"
+                                      }
+                     },
+                     {
+                         "properties":  {
+                                            "osm_ids":  [
+                                                            "264060740",
+                                                            "688856365",
+                                                            "264060742",
+                                                            "688856361"
+                                                        ],
+                                            "is_placeholder":  false,
+                                            "highway":  "tertiary",
+                                            "name":  "J. P. Rizal Street",
+                                            "osm_id":  "264060742"
+                                        },
+                         "id":  "way/264060740+688856365+264060742+688856361",
+                         "type":  "Feature",
+                         "geometry":  {
+                                          "coordinates":  [
+                                                              [
+                                                                  120.5465556,
+                                                                  14.6829502
+                                                              ],
+                                                              [
+                                                                  120.5472332,
+                                                                  14.6834394
+                                                              ],
+                                                              [
+                                                                  120.5476708,
+                                                                  14.683776
+                                                              ],
+                                                              [
+                                                                  120.5478983,
+                                                                  14.6839981
+                                                              ],
+                                                              [
+                                                                  120.5482408,
+                                                                  14.6843573
+                                                              ],
+                                                              [
+                                                                  120.5487767,
+                                                                  14.6849408
+                                                              ],
+                                                              [
+                                                                  120.5488274,
+                                                                  14.6849944
+                                                              ],
+                                                              [
+                                                                  120.5493885,
+                                                                  14.6855849
+                                                              ],
+                                                              [
+                                                                  120.5499041,
+                                                                  14.6861332
+                                                              ],
+                                                              [
+                                                                  120.5504655,
+                                                                  14.6867063
+                                                              ],
+                                                              [
+                                                                  120.5510644,
+                                                                  14.687362
+                                                              ],
+                                                              [
+                                                                  120.5512913,
+                                                                  14.6875949
+                                                              ],
+                                                              [
+                                                                  120.5516053,
+                                                                  14.6878624
+                                                              ]
+                                                          ],
+                                          "type":  "LineString"
+                                      }
+                     },
+                     {
+                         "properties":  {
+                                            "is_placeholder":  false,
+                                            "highway":  "residential",
+                                            "name":  "San Juan Street",
+                                            "osm_id":  "99692180"
+                                        },
+                         "id":  "way/99692180",
+                         "type":  "Feature",
+                         "geometry":  {
+                                          "coordinates":  [
+                                                              [
+                                                                  120.5474725,
+                                                                  14.689799
+                                                              ],
+                                                              [
+                                                                  120.5479602,
+                                                                  14.6897585
+                                                              ]
+                                                          ],
+                                          "type":  "LineString"
+                                      }
+                     },
+                     {
+                         "properties":  {
+                                            "is_placeholder":  false,
+                                            "highway":  "residential",
+                                            "name":  "Sibacan West Street",
+                                            "osm_id":  "821735680"
+                                        },
+                         "id":  "way/821735680",
+                         "type":  "Feature",
+                         "geometry":  {
+                                          "coordinates":  [
+                                                              [
+                                                                  120.5473541,
+                                                                  14.6892583
+                                                              ],
+                                                              [
+                                                                  120.5469234,
+                                                                  14.689378
+                                                              ],
+                                                              [
+                                                                  120.5467035,
+                                                                  14.6894053
+                                                              ],
+                                                              [
+                                                                  120.5465949,
+                                                                  14.6894066
+                                                              ],
+                                                              [
+                                                                  120.5465372,
+                                                                  14.689391
+                                                              ],
+                                                              [
+                                                                  120.5465063,
+                                                                  14.6893638
+                                                              ],
+                                                              [
+                                                                  120.5464943,
+                                                                  14.6893197
+                                                              ],
+                                                              [
+                                                                  120.5464353,
+                                                                  14.6891601
+                                                              ],
+                                                              [
+                                                                  120.5463964,
+                                                                  14.6890926
+                                                              ],
+                                                              [
+                                                                  120.5463964,
+                                                                  14.6890602
+                                                              ],
+                                                              [
+                                                                  120.5464084,
+                                                                  14.6890265
+                                                              ],
+                                                              [
+                                                                  120.5464715,
+                                                                  14.6889486
+                                                              ]
+                                                          ],
+                                          "type":  "LineString"
+                                      }
+                     },
+                     {
+                         "properties":  {
+                                            "is_placeholder":  false,
+                                            "highway":  "residential",
+                                            "name":  "Sibacan East Street",
+                                            "osm_id":  "822379093"
+                                        },
+                         "id":  "way/822379093",
+                         "type":  "Feature",
+                         "geometry":  {
+                                          "coordinates":  [
+                                                              [
+                                                                  120.5472781,
+                                                                  14.6887677
+                                                              ],
+                                                              [
+                                                                  120.547421,
+                                                                  14.6887437
+                                                              ],
+                                                              [
+                                                                  120.5474572,
+                                                                  14.6887372
+                                                              ],
+                                                              [
+                                                                  120.54748,
+                                                                  14.6887294
+                                                              ],
+                                                              [
+                                                                  120.5474961,
+                                                                  14.6887138
+                                                              ],
+                                                              [
+                                                                  120.5475149,
+                                                                  14.688684
+                                                              ],
+                                                              [
+                                                                  120.5475149,
+                                                                  14.6886036
+                                                              ],
+                                                              [
+                                                                  120.5475377,
+                                                                  14.6882948
+                                                              ],
+                                                              [
+                                                                  120.5475323,
+                                                                  14.6882403
+                                                              ],
+                                                              [
+                                                                  120.5475202,
+                                                                  14.6882027
+                                                              ],
+                                                              [
+                                                                  120.5475108,
+                                                                  14.6881651
+                                                              ],
+                                                              [
+                                                                  120.5474585,
+                                                                  14.6880795
+                                                              ]
+                                                          ],
+                                          "type":  "LineString"
+                                      }
+                     },
+                     {
+                         "properties":  {
+                                            "is_placeholder":  false,
+                                            "highway":  "residential",
+                                            "name":  "Sibacan North Street",
+                                            "osm_id":  "99692151"
+                                        },
+                         "id":  "way/99692151",
+                         "type":  "Feature",
+                         "geometry":  {
+                                          "coordinates":  [
+                                                              [
+                                                                  120.5474394,
+                                                                  14.6898427
+                                                              ],
+                                                              [
+                                                                  120.5473325,
+                                                                  14.6898853
+                                                              ],
+                                                              [
+                                                                  120.5471823,
+                                                                  14.6899696
+                                                              ],
+                                                              [
+                                                                  120.5469674,
+                                                                  14.690103
+                                                              ],
+                                                              [
+                                                                  120.5466961,
+                                                                  14.6902957
+                                                              ]
+                                                          ],
+                                          "type":  "LineString"
+                                      }
+                     }
+                 ],
+    "timestamp":  "2026-11-26",
+    "generator":  "OpenStreetMap map API export, merged continuous Sibacan Road and J. P. Rizal Street corridors",
+    "type":  "FeatureCollection"
 }
