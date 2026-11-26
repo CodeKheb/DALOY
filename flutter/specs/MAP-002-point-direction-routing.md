@@ -2,7 +2,7 @@
 
 > **Feature ID:** MAP-002
 > **Feature Area:** Map / Routing & Location
-> **Status:** `PLANNED`
+> **Status:** `IMPLEMENTED`
 > **Last Edited:** 2026-11-26
 > **Author:** ryles (via /grill-me session)
 
@@ -21,11 +21,11 @@ This feature explicitly does **not** include turn-by-turn voice navigation, exte
 | Decision | Choice | Notes |
 |---|---|---|
 | Routing engine | Local graph routing (Dijkstra / A*) on bundled `assets/sibacan_roads.geojson` | 100% offline, instant, no API keys; reliable for panel demo |
-| Road network coverage | Expand `assets/sibacan_roads.geojson` with connecting/alternate streets around Sibacan | Required so flood-aware rerouting has real alternate loops where they exist |
+| Road network coverage | Expand `assets/sibacan_roads.geojson` with connecting/alternate streets around Sibacan (155 connected OSM ways) | Required so flood-aware rerouting has real alternate loops; roads outside the Sibacan boundary render in muted slate (`#64748B`) to distinguish them from inside-Sibacan blue roads |
 | Flood-aware routing policy | Avoid `Not Passable` (block if alternate exists; if all paths are blocked, show shortest path flagged as impassable); penalize `Caution` so safer roads are preferred; never assume `Stale` / `Unavailable` is Safe (warn explicitly) | Preserves safety-first behavior and AGENTS.md §13 |
 | Default start point & GPS | Manual start point by default, with a **Use My GPS** button to switch to live GPS | Avoids indoor GPS lock issues during panel demos while supporting outdoor/mock-GPS demos |
 | Live updates | Continuous live GPS stream when **Use My GPS** is active (blue user dot + distance-filtered updates) + automatic route recalculation whenever `stationsProvider` emits new Firebase data | Demonstrates real-time rerouting when a sensor reading changes |
-| Map interaction flow | Direct map tap anytime: tapping in Sibacan drops a Destination (B) pin and prompts for a Start (A) pin (tap map or tap **Use My GPS**) | Tapping sensor markers still opens `StationBottomSheet`; taps outside Sibacan snap radius show a brief non-blocking hint |
+| Map interaction flow | Direct map tap anytime: tapping anywhere inside the Sibacan boundary (including off-road areas) or near a mapped outside road drops a Destination (B) pin and prompts for a Start (A) pin (tap map or tap **Use My GPS**) | Off-road taps keep their exact pin coordinate and connect to the nearest mapped road via a dashed line; tapping sensor markers still opens `StationBottomSheet` |
 | Route polyline styling | Distinct high-contrast polyline (deep indigo/teal with white casing + directional chevrons/flow) layered above the blue base road overlay and below sensor status segments | Keeps green/amber/red/dashed sensor segments clearly legible on top |
 | Route summary UI | Compact bottom summary card showing total distance, overall route passability advisory, reroute notice, stale/unavailable warnings, and quick actions (**Use My GPS**, **Swap**, **Clear**) | Collapses/dismisses cleanly on Clear; avoids overlapping map controls |
 
@@ -59,13 +59,14 @@ This feature explicitly does **not** include turn-by-turn voice navigation, exte
 | `flutter/lib/features/map/screens/map_screen.dart` | **Modified** — wire direct map tap, route polyline layer, Start/Destination/GPS markers, and `RouteSummaryCard` |
 | `flutter/test/road_graph_test.dart` | **New** — unit tests for graph topology, intersection splitting, and snapping |
 | `flutter/test/flood_aware_router_test.dart` | **New** — unit tests for shortest path, `Not Passable` rerouting, all-paths-blocked fallback, `Caution` preference, and `Stale`/`Unavailable` warnings |
+| `flutter/test/route_controller_test.dart` | **New** — unit tests for direct tap flow, live sensor recalculation, and GPS permission / out-of-bounds handling |
 
 ---
 
 ## Tasks
 
 ### T1 — Expand `sibacan_roads.geojson` with connecting alternate streets
-`STATUS: PLANNED` · `LAST EDITED: 2026-11-26`
+`STATUS: DONE` · `LAST EDITED: 2026-11-26`
 
 Expand `flutter/assets/sibacan_roads.geojson` using OpenStreetMap data around Sibacan, Balanga City so that connecting streets and viable alternate corridors (loops/detours around Sibacan Road) are included alongside the existing 6 mapped roads. Retain OSM way IDs and ODbL copyright metadata.
 
@@ -77,7 +78,7 @@ Expand `flutter/assets/sibacan_roads.geojson` using OpenStreetMap data around Si
 ---
 
 ### T2 — Build local road graph and edge snapping (`road_graph.dart`)
-`STATUS: PLANNED` · `LAST EDITED: 2026-11-26`
+`STATUS: DONE` · `LAST EDITED: 2026-11-26`
 
 Implement a pure-Dart topological graph builder in `lib/core/domain/road_graph.dart` that parses `sibacan_roads.geojson` polylines into undirected weighted graph nodes and edges (weighted by geographic distance in meters). Shared coordinates (and endpoints within a configurable snap tolerance, e.g., 5 m) merge into intersection nodes so connected roads are traversable. Provide a `snapToRoad(LatLng tap, {double maxDistanceMeters})` method that projects any map tap onto the nearest road edge and returns a snapped coordinate + edge split reference (or `null` if outside the snap radius).
 
@@ -90,7 +91,7 @@ Implement a pure-Dart topological graph builder in `lib/core/domain/road_graph.d
 ---
 
 ### T3 — Implement flood-aware routing engine (`flood_aware_router.dart` & `route_result.dart`)
-`STATUS: PLANNED` · `LAST EDITED: 2026-11-26`
+`STATUS: DONE` · `LAST EDITED: 2026-11-26`
 
 Create `lib/core/models/route_result.dart` and `lib/core/domain/flood_aware_router.dart` implementing Dijkstra's algorithm over `RoadGraph` conditioned on active, surveyed `MonitoringStation` readings:
 1. Project each surveyed station (`hasSurveyedLocation == true`) onto its nearest road stretch (~85 m half-length, matching `MAP-001` T4) and tag overlapping graph edges with the station's condition and freshness.
@@ -107,7 +108,7 @@ Create `lib/core/models/route_result.dart` and `lib/core/domain/flood_aware_rout
 ---
 
 ### T4 — Add GPS location service and platform permissions
-`STATUS: PLANNED` · `LAST EDITED: 2026-11-26`
+`STATUS: DONE` · `LAST EDITED: 2026-11-26`
 
 Add `geolocator` to `pubspec.yaml` and configure Android (`AndroidManifest.xml`) and iOS (`Info.plist`) location permissions. Implement `lib/core/location/location_service.dart` encapsulating permission requests, location-service availability checks, and a distance-filtered live position stream (`distanceFilter: 5` meters) so `RouteController` can consume GPS updates cleanly and be mocked in tests.
 
@@ -119,7 +120,7 @@ Add `geolocator` to `pubspec.yaml` and configure Android (`AndroidManifest.xml`)
 ---
 
 ### T5 — Create `RouteController` state & live recalculation
-`STATUS: PLANNED` · `LAST EDITED: 2026-11-26`
+`STATUS: DONE` · `LAST EDITED: 2026-11-26`
 
 Implement a Riverpod controller (`lib/features/map/providers/route_controller.dart`) managing:
 - `startPoint` (manual `LatLng` or live GPS `LatLng`), `startSource` (`manual` vs. `gps`), and `destinationPoint`.
@@ -136,7 +137,7 @@ Implement a Riverpod controller (`lib/features/map/providers/route_controller.da
 ---
 
 ### T6 — Render route polyline, pins, GPS dot, and `RouteSummaryCard` on `MapScreen`
-`STATUS: PLANNED` · `LAST EDITED: 2026-11-26`
+`STATUS: DONE` · `LAST EDITED: 2026-11-26`
 
 Update `lib/features/map/screens/map_screen.dart` and create `lib/features/map/widgets/route_summary_card.dart`:
 - Wire `MapOptions.onTap` to `RouteController.handleMapTap(latLng)`. Ensure sensor markers continue to capture their own taps and open `StationBottomSheet`.
@@ -152,6 +153,19 @@ Update `lib/features/map/screens/map_screen.dart` and create `lib/features/map/w
 - Route polyline is visually distinct from the primary blue base road overlay and does not obscure green/amber/red/dashed sensor status segments.
 - No overlap between `RouteSummaryCard`, `RoadLegendBadge`, OSM attribution, and Recenter FAB on standard mobile screen sizes.
 - `flutter analyze` and `flutter test` pass with zero errors.
+
+---
+
+### T7 — Private/service road dotted display and muted secondary fallback route
+`STATUS: DONE` · `LAST EDITED: 2026-11-26`
+
+Include connected `highway=service` roads inside the Sibacan area (including Eternal Shrine Memorial Park) in `assets/sibacan_roads.geojson` with `is_private: true`. Render private roads on `MapScreen` as dotted gray lines and add a legend entry in `RoadLegendBadge`. Enforce in `FloodAwareRouter` that private roads are **never** used for the primary route or primary flood detour; only when every public path is blocked (`isBlocked == true`), compute an optional `secondaryPrivateRoute` that avoids `Not Passable` segments via private roads, render it in a less saturated color beneath the primary route, and display an explicit access/gate notice in `RouteSummaryCard`.
+
+**Acceptance criteria:**
+- Private/service roads inside Sibacan render as dotted gray lines distinct from public Sibacan (blue) and outside-Sibacan (slate) roads.
+- Primary routing and primary flood rerouting strictly exclude `isPrivate` edges.
+- When all public paths are blocked and a private-road bypass exists, `secondaryPrivateRoute` is returned and rendered in a less saturated tone with an explicit private-access disclaimer.
+- Covered by unit tests in `flutter/test/flood_aware_router_test.dart`.
 
 ---
 

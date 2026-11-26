@@ -143,6 +143,21 @@ class _RoadLegendBadgeState extends State<RoadLegendBadge> {
             indicator: _buildDashedIndicator(),
             label: 'Unavailable / Stale',
           ),
+          const Divider(height: 12.0, color: AppColors.divider),
+          _buildLegendRow(
+            indicator: _buildLineIndicator(AppColors.primary),
+            label: 'Sibacan Roads',
+          ),
+          const SizedBox(height: 4.0),
+          _buildLegendRow(
+            indicator: _buildLineIndicator(const Color(0xFF64748B)),
+            label: 'Outside Sibacan',
+          ),
+          const SizedBox(height: 4.0),
+          _buildLegendRow(
+            indicator: _buildDottedIndicator(const Color(0xFF94A3B8)),
+            label: 'Private / Service Roads',
+          ),
         ],
       ),
     );
@@ -177,6 +192,36 @@ class _RoadLegendBadgeState extends State<RoadLegendBadge> {
         color: color,
         shape: BoxShape.circle,
       ),
+    );
+  }
+
+  Widget _buildLineIndicator(Color color) {
+    return Container(
+      width: 14.0,
+      height: 3.0,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(1.5),
+      ),
+    );
+  }
+
+  Widget _buildDottedIndicator(Color color) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < 3; i++) ...[
+          if (i > 0) const SizedBox(width: 2.5),
+          Container(
+            width: 3.0,
+            height: 3.0,
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+            ),
+          ),
+        ],
+      ],
     );
   }
 

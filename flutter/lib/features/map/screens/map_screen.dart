@@ -10,9 +10,13 @@ import '../../../config/app_colors.dart';
 import '../../../config/app_sizes.dart';
 import '../../../config/app_strings.dart';
 import '../../../config/app_typography.dart';
+import '../../../core/domain/road_graph.dart';
 import '../../../core/models/monitoring_station.dart';
+import '../../../core/models/route_result.dart';
 import '../../../core/widgets/animated_danger_marker.dart';
 import '../../../data/repositories/station_repository.dart';
+import '../providers/route_controller.dart';
+import '../widgets/route_summary_card.dart';
 import '../widgets/station_bottom_sheet.dart';
 import '../../../core/models/data_freshness.dart';
 import '../widgets/road_legend_badge.dart';
@@ -36,6 +40,9 @@ class _MapScreenState extends ConsumerState<MapScreen>
   bool _isMapReady = false;
   List<LatLng> _sibacanPolygon = [];
   List<List<LatLng>> _roadPolylines = [];
+  List<List<LatLng>> _insideSibacanRoadPolylines = [];
+  List<List<LatLng>> _outsideSibacanRoadPolylines = [];
+  List<List<LatLng>> _privateRoadPolylines = [];
   late final AnimationController _dashAnimationController;
 
   @override
@@ -66,16 +73,23 @@ class _MapScreenState extends ConsumerState<MapScreen>
       final Map<String, dynamic> geojson = jsonDecode(geojsonString);
       final List<dynamic> features =
           geojson['features'] as List<dynamic>? ?? [];
-      final List<List<LatLng>> parsedPolylines = [];
+      final List<List<LatLng>> parsedPublicPolylines = [];
+      final List<List<LatLng>> parsedPrivatePolylines = [];
 
       for (final feature in features) {
         final geometry = feature['geometry'] as Map<String, dynamic>?;
         if (geometry == null) continue;
+        final properties =
+            feature['properties'] as Map<String, dynamic>? ?? const {};
+        final isPrivate = properties['is_private'] == true ||
+            properties['highway'] == 'service';
+        final targetList =
+            isPrivate ? parsedPrivatePolylines : parsedPublicPolylines;
         final type = geometry['type'] as String?;
 
         if (type == 'LineString') {
           final coordinates = geometry['coordinates'] as List<dynamic>;
-          parsedPolylines.add(
+          targetList.add(
             coordinates.map((coord) {
               return LatLng(
                 (coord[1] as num).toDouble(),
@@ -86,7 +100,7 @@ class _MapScreenState extends ConsumerState<MapScreen>
         } else if (type == 'MultiLineString') {
           final lines = geometry['coordinates'] as List<dynamic>;
           for (final line in lines) {
-            parsedPolylines.add(
+            targetList.add(
               (line as List<dynamic>).map((coord) {
                 return LatLng(
                   (coord[1] as num).toDouble(),
@@ -98,10 +112,15 @@ class _MapScreenState extends ConsumerState<MapScreen>
         }
       }
 
+      final graph = RoadGraph.fromGeoJson(geojsonString);
+
       if (mounted) {
         setState(() {
-          _roadPolylines = parsedPolylines;
+          _roadPolylines = parsedPublicPolylines;
+          _privateRoadPolylines = parsedPrivatePolylines;
+          _rebuildClassifiedRoadPolylines();
         });
+        ref.read(routeControllerProvider.notifier).setRoadGraph(graph);
         _scheduleOverviewFit();
       }
     } catch (e, stack) {
@@ -110,10 +129,10 @@ class _MapScreenState extends ConsumerState<MapScreen>
   }
 
   void _recenterOverview() {
-    if (_sibacanPolygon.isNotEmpty && _roadPolylines.isNotEmpty) {
+    if (_sibacanPolygon.isNotEmpty) {
       _fitOverviewTo([
         ..._sibacanPolygon,
-        ..._roadPolylines.expand((line) => line),
+        ..._insideSibacanRoadPolylines.expand((line) => line),
       ]);
     } else {
       _mapController.move(_sibacanCenter, _defaultZoom);
@@ -273,7 +292,7 @@ class _MapScreenState extends ConsumerState<MapScreen>
 
     final scopePoints = <LatLng>[
       ..._sibacanPolygon,
-      ..._roadPolylines.expand((line) => line),
+      ..._insideSibacanRoadPolylines.expand((line) => line),
     ];
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_isMapReady || ref.read(selectedStationIdProvider) != null) {
@@ -327,13 +346,69 @@ class _MapScreenState extends ConsumerState<MapScreen>
           );
         }).toList(growable: false);
         if (!mounted) return;
-        setState(() => _sibacanPolygon = polygon);
+        setState(() {
+          _sibacanPolygon = polygon;
+          _rebuildClassifiedRoadPolylines();
+        });
+        ref.read(routeControllerProvider.notifier).setSibacanBoundary(polygon);
         _scheduleOverviewFit();
         return;
       }
     } catch (error, stackTrace) {
       debugPrint('Error loading sibacan_boundary.geojson: $error\n$stackTrace');
     }
+  }
+
+  /// Splits road polylines into contiguous runs inside vs. outside the Sibacan
+  /// barangay boundary so outside connecting roads render in a distinct style.
+  void _rebuildClassifiedRoadPolylines() {
+    if (_roadPolylines.isEmpty) {
+      _insideSibacanRoadPolylines = const [];
+      _outsideSibacanRoadPolylines = const [];
+      return;
+    }
+    if (_sibacanPolygon.length < 3) {
+      _insideSibacanRoadPolylines = _roadPolylines;
+      _outsideSibacanRoadPolylines = const [];
+      return;
+    }
+
+    final inside = <List<LatLng>>[];
+    final outside = <List<LatLng>>[];
+
+    for (final line in _roadPolylines) {
+      if (line.length < 2) continue;
+      List<LatLng>? currentRun;
+      bool? currentIsInside;
+
+      for (var i = 0; i < line.length - 1; i++) {
+        final a = line[i];
+        final b = line[i + 1];
+        final mid = LatLng(
+          (a.latitude + b.latitude) * 0.5,
+          (a.longitude + b.longitude) * 0.5,
+        );
+        final segInside = RoadGraph.isPointInPolygon(mid, _sibacanPolygon) ||
+            RoadGraph.distanceToPolygonEdgeMeters(mid, _sibacanPolygon) <= 35.0;
+
+        if (currentRun == null || currentIsInside != segInside) {
+          if (currentRun != null && currentRun.length >= 2) {
+            (currentIsInside! ? inside : outside).add(currentRun);
+          }
+          currentRun = <LatLng>[a, b];
+          currentIsInside = segInside;
+        } else {
+          currentRun.add(b);
+        }
+      }
+
+      if (currentRun != null && currentRun.length >= 2) {
+        (currentIsInside! ? inside : outside).add(currentRun);
+      }
+    }
+
+    _insideSibacanRoadPolylines = inside;
+    _outsideSibacanRoadPolylines = outside;
   }
 
   double _distanceMeters(LatLng a, LatLng b) {
@@ -374,10 +449,248 @@ class _MapScreenState extends ConsumerState<MapScreen>
     return points;
   }
 
+  List<Polyline> _buildRoutePolylines(RouteResult route) {
+    final points = route.polylinePoints;
+    const routeIndigo = Color(0xFF312E81);
+    final polylines = <Polyline>[];
+
+    // 0. Secondary fallback via private roads (less saturated, layered beneath primary).
+    final secondary = route.secondaryPrivateRoute;
+    if (secondary != null && secondary.polylinePoints.length >= 2) {
+      polylines.add(
+        Polyline(
+          points: secondary.polylinePoints,
+          strokeWidth: 7.0,
+          color: Colors.white.withValues(alpha: 0.78),
+          strokeCap: StrokeCap.round,
+          strokeJoin: StrokeJoin.round,
+        ),
+      );
+      polylines.add(
+        Polyline(
+          points: secondary.polylinePoints,
+          strokeWidth: 4.2,
+          color: const Color(0xFF818CF8).withValues(alpha: 0.68),
+          strokeCap: StrokeCap.round,
+          strokeJoin: StrokeJoin.round,
+        ),
+      );
+    }
+
+    // 1. Mapped road-network portion (solid indigo or dashed red if blocked).
+    if (points.length >= 2) {
+      polylines.add(
+        Polyline(
+          points: points,
+          strokeWidth: 9.5,
+          color: Colors.white.withValues(alpha: 0.96),
+          strokeCap: StrokeCap.round,
+          strokeJoin: StrokeJoin.round,
+        ),
+      );
+
+      if (route.isBlocked) {
+        polylines.add(
+          Polyline(
+            points: points,
+            strokeWidth: 5.5,
+            color: AppColors.notPassable,
+            strokeCap: StrokeCap.round,
+            strokeJoin: StrokeJoin.round,
+            pattern: StrokePattern.dashed(segments: const [10, 7]),
+          ),
+        );
+      } else {
+        polylines.add(
+          Polyline(
+            points: points,
+            strokeWidth: 5.5,
+            color: routeIndigo,
+            strokeCap: StrokeCap.round,
+            strokeJoin: StrokeJoin.round,
+          ),
+        );
+      }
+    }
+
+    // 2. Off-road connector segments (dashed/dotted where no road network exists).
+    void addOffRoadConnector(List<LatLng> connector) {
+      if (connector.length < 2) return;
+      polylines.add(
+        Polyline(
+          points: connector,
+          strokeWidth: 7.0,
+          color: Colors.white.withValues(alpha: 0.92),
+          strokeCap: StrokeCap.round,
+          pattern: StrokePattern.dashed(segments: const [6, 7]),
+        ),
+      );
+      polylines.add(
+        Polyline(
+          points: connector,
+          strokeWidth: 4.0,
+          color: routeIndigo.withValues(alpha: 0.9),
+          strokeCap: StrokeCap.round,
+          pattern: StrokePattern.dashed(segments: const [6, 7]),
+        ),
+      );
+    }
+
+    addOffRoadConnector(route.startOffRoadConnector);
+    addOffRoadConnector(route.destinationOffRoadConnector);
+
+    return polylines;
+  }
+
+  List<Marker> _buildRouteMarkers(RouteState routeState) {
+    final markers = <Marker>[];
+    final route = routeState.activeRoute;
+
+    // Directional chevron markers spaced along the active route polyline.
+    if (route != null && route.polylinePoints.length >= 2) {
+      final pts = route.polylinePoints;
+      final cumulative = <double>[0];
+      for (var i = 1; i < pts.length; i++) {
+        cumulative.add(cumulative.last + _distanceMeters(pts[i - 1], pts[i]));
+      }
+      final total = cumulative.last;
+      if (total >= 80.0) {
+        const spacingMeters = 110.0;
+        for (var d = spacingMeters * 0.6;
+            d < total - spacingMeters * 0.4;
+            d += spacingMeters) {
+          final pos = _pointAtDistance(pts, cumulative, d);
+          final ahead = _pointAtDistance(
+            pts,
+            cumulative,
+            math.min(total, d + 12.0),
+          );
+          final angle = _bearingRadians(pos, ahead);
+          markers.add(
+            Marker(
+              point: pos,
+              width: 18.0,
+              height: 18.0,
+              child: IgnorePointer(
+                child: Transform.rotate(
+                  angle: angle,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: route.isBlocked
+                          ? AppColors.notPassable
+                          : const Color(0xFF312E81),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 1.5),
+                    ),
+                    child: const Icon(
+                      Icons.keyboard_arrow_up_rounded,
+                      size: 12.0,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+      }
+    }
+
+    // Live blue GPS dot when Use My GPS is active.
+    if (routeState.liveGpsPosition != null) {
+      markers.add(
+        Marker(
+          point: routeState.liveGpsPosition!,
+          width: 24.0,
+          height: 24.0,
+          child: IgnorePointer(
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.22),
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Container(
+                width: 12.0,
+                height: 12.0,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 2.0),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Start (A) pin.
+    if (routeState.startPoint != null) {
+      markers.add(
+        Marker(
+          point: routeState.startPoint!.pinPoint,
+          width: 34.0,
+          height: 34.0,
+          child: const IgnorePointer(
+            child: _RoutePinBadge(
+              label: 'A',
+              color: Color(0xFF0F766E),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Destination (B) pin.
+    if (routeState.destinationPoint != null) {
+      markers.add(
+        Marker(
+          point: routeState.destinationPoint!.pinPoint,
+          width: 34.0,
+          height: 34.0,
+          child: const IgnorePointer(
+            child: _RoutePinBadge(
+              label: 'B',
+              color: Color(0xFF312E81),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return markers;
+  }
+
+  double _bearingRadians(LatLng from, LatLng to) {
+    final cosLat = math.cos(from.latitude * math.pi / 180.0);
+    final dx = (to.longitude - from.longitude) * cosLat;
+    final dy = to.latitude - from.latitude;
+    // Icons.keyboard_arrow_up_rounded points north (0 rad).
+    return math.atan2(dx, dy);
+  }
+
   @override
   Widget build(BuildContext context) {
     final stationsAsync = ref.watch(stationsProvider);
     final selectedStationId = ref.watch(selectedStationIdProvider);
+    final routeState = ref.watch(routeControllerProvider);
+
+    ref.listen<RouteState>(routeControllerProvider, (previous, next) {
+      if (!next.isPanelVisible &&
+          next.feedbackMessage != null &&
+          next.feedbackVersion != (previous?.feedbackVersion ?? 0)) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(next.feedbackMessage!),
+              behavior: SnackBarBehavior.floating,
+              duration: const Duration(seconds: 3),
+            ),
+          );
+      }
+    });
 
     return Scaffold(
       body: stationsAsync.when(
@@ -443,6 +756,11 @@ class _MapScreenState extends ConsumerState<MapScreen>
                     _isMapReady = true;
                     _scheduleOverviewFit();
                   },
+                  onTap: (_, latLng) {
+                    ref
+                        .read(routeControllerProvider.notifier)
+                        .handleMapTap(latLng);
+                  },
                 ),
                 children: [
                   // 1. OSM Base Tiles
@@ -464,9 +782,57 @@ class _MapScreenState extends ConsumerState<MapScreen>
                         ),
                     ],
                   ),
-                  // 3. Road casing keeps the mapped line legible over tiles/boundary.
+                  // 3a. Outside-Sibacan connecting roads — muted slate outline to distinguish from Sibacan
+                  if (_outsideSibacanRoadPolylines.isNotEmpty) ...[
+                    PolylineLayer(
+                      polylines: _outsideSibacanRoadPolylines.map((points) {
+                        return Polyline(
+                          points: points,
+                          strokeWidth: 5.5,
+                          color: Colors.white.withValues(alpha: 0.85),
+                          strokeCap: StrokeCap.round,
+                        );
+                      }).toList(),
+                    ),
+                    PolylineLayer(
+                      polylines: _outsideSibacanRoadPolylines.map((points) {
+                        return Polyline(
+                          points: points,
+                          strokeWidth: 3.4,
+                          color: const Color(0xFF64748B).withValues(alpha: 0.85),
+                          strokeCap: StrokeCap.round,
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                  // 3b. Private/service roads inside Sibacan (e.g. Eternal Shrine) — dotted gray
+                  if (_privateRoadPolylines.isNotEmpty) ...[
+                    PolylineLayer(
+                      polylines: _privateRoadPolylines.map((points) {
+                        return Polyline(
+                          points: points,
+                          strokeWidth: 4.4,
+                          color: Colors.white.withValues(alpha: 0.82),
+                          strokeCap: StrokeCap.round,
+                          pattern: const StrokePattern.dotted(spacingFactor: 1.9),
+                        );
+                      }).toList(),
+                    ),
+                    PolylineLayer(
+                      polylines: _privateRoadPolylines.map((points) {
+                        return Polyline(
+                          points: points,
+                          strokeWidth: 2.6,
+                          color: const Color(0xFF94A3B8).withValues(alpha: 0.92),
+                          strokeCap: StrokeCap.round,
+                          pattern: const StrokePattern.dotted(spacingFactor: 1.9),
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                  // 3c. Inside-Sibacan public roads — primary blue with white casing
                   PolylineLayer(
-                    polylines: _roadPolylines.map((points) {
+                    polylines: _insideSibacanRoadPolylines.map((points) {
                       return Polyline(
                         points: points,
                         strokeWidth: 7.0,
@@ -476,7 +842,7 @@ class _MapScreenState extends ConsumerState<MapScreen>
                     }).toList(),
                   ),
                   PolylineLayer(
-                    polylines: _roadPolylines.map((points) {
+                    polylines: _insideSibacanRoadPolylines.map((points) {
                       return Polyline(
                         points: points,
                         strokeWidth: 4.5,
@@ -485,6 +851,11 @@ class _MapScreenState extends ConsumerState<MapScreen>
                       );
                     }).toList(),
                   ),
+                  // 3b. Active flood-aware route polyline (above base roads, below status segments)
+                  if (routeState.activeRoute != null)
+                    PolylineLayer(
+                      polylines: _buildRoutePolylines(routeState.activeRoute!),
+                    ),
                   // 4. Status segments — solid or animated dashed by freshness
                   AnimatedBuilder(
                     animation: _dashAnimationController,
@@ -492,6 +863,11 @@ class _MapScreenState extends ConsumerState<MapScreen>
                       polylines: _buildStatusSegments(mappedStations),
                     ),
                   ),
+                  // 4b. Route directional chevrons, Start/Destination pins, and live GPS dot
+                  if (routeState.isPanelVisible)
+                    MarkerLayer(
+                      markers: _buildRouteMarkers(routeState),
+                    ),
                   // 5. Sensor node markers (interactive, topmost)
                   MarkerLayer(
                     markers: mappedStations.map((station) {
@@ -535,7 +911,7 @@ class _MapScreenState extends ConsumerState<MapScreen>
                 ),
               ),
 
-              if (mappedStations.isEmpty)
+              if (mappedStations.isEmpty && !routeState.isPanelVisible)
                 Positioned(
                   left: AppSizes.screenMargin,
                   right: AppSizes.screenMargin,
@@ -622,10 +998,11 @@ class _MapScreenState extends ConsumerState<MapScreen>
                 ),
               ),
 
-              // --- Floating Recenter Button (Bottom Right) ---
+              // --- Floating Recenter Button ---
               Positioned(
                 right: AppSizes.screenMargin,
-                bottom: AppSizes.spaceXl,
+                top: routeState.isPanelVisible ? 100.0 : null,
+                bottom: routeState.isPanelVisible ? null : AppSizes.spaceXl,
                 child: FloatingActionButton.small(
                   backgroundColor: AppColors.surface,
                   foregroundColor: AppColors.primary,
@@ -640,12 +1017,42 @@ class _MapScreenState extends ConsumerState<MapScreen>
                 ),
               ),
 
-              // --- Road Network Status Legend Badge ---
-              const Positioned(
-                left: 8.0,
-                bottom: 36.0,
-                child: RoadLegendBadge(),
-              ),
+              // --- Road Network Status Legend Badge (hidden while route card occupies bottom) ---
+              if (!routeState.isPanelVisible)
+                const Positioned(
+                  left: 8.0,
+                  bottom: 36.0,
+                  child: RoadLegendBadge(),
+                ),
+
+              // --- Active Route Summary Card (MAP-002) ---
+              if (routeState.isPanelVisible)
+                Positioned(
+                  left: 12.0,
+                  right: 12.0,
+                  bottom: 28.0,
+                  child: RouteSummaryCard(
+                    routeState: routeState,
+                    onUseGps: () => ref
+                        .read(routeControllerProvider.notifier)
+                        .enableGpsStart(),
+                    onDisableGps: () => ref
+                        .read(routeControllerProvider.notifier)
+                        .disableGps(),
+                    onSelectStart: () => ref
+                        .read(routeControllerProvider.notifier)
+                        .selectStartSlot(),
+                    onSelectDestination: () => ref
+                        .read(routeControllerProvider.notifier)
+                        .selectDestinationSlot(),
+                    onSwap: () => ref
+                        .read(routeControllerProvider.notifier)
+                        .swapEndpoints(),
+                    onClear: () => ref
+                        .read(routeControllerProvider.notifier)
+                        .clearRoute(),
+                  ),
+                ),
 
               // --- OSM Attribution in bottom left corner ---
               Positioned(
@@ -676,5 +1083,42 @@ class _MapScreenState extends ConsumerState<MapScreen>
       return LatLng(station.latitude, station.longitude);
     }
     return _sibacanCenter;
+  }
+}
+
+class _RoutePinBadge extends StatelessWidget {
+  final String label;
+  final Color color;
+
+  const _RoutePinBadge({
+    required this.label,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 2.5),
+        boxShadow: const [
+          BoxShadow(
+            color: Colors.black26,
+            blurRadius: 6.0,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 13.0,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
   }
 }
