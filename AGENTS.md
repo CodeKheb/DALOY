@@ -660,3 +660,74 @@ When assigned a task, the agent should:
 When a requested change conflicts with this document, do not silently choose one direction. Explain the conflict and request confirmation if it affects architecture, security, safety, or database compatibility.
 
 **Primary engineering principle: Keep DALOY simple, consistent, secure, and faithful to its research objectives.**
+
+---
+
+## 15. Spec-Driven Development
+
+Non-trivial features in DALOY are planned and tracked through **specification files**
+located in `flutter/specs/`.
+
+### 15.1 What a spec is
+
+A spec is a Markdown file that records:
+
+- The confirmed design decisions for a feature.
+- The tasks required to implement it, each with its own status marker.
+- The constraints that apply, cross-referenced to this document.
+- Open questions that must be resolved before the feature is complete.
+
+### 15.2 Spec file location and naming
+
+```
+flutter/specs/<AREA>-<NNN>-<short-slug>.md
+```
+
+Area prefixes: `MAP`, `AUTH`, `DASH`, `DATA`, `FIRM`, `DB`.
+
+### 15.3 Status markers
+
+**Overall spec status** (in the spec header):
+
+| Value | Meaning |
+|---|---|
+| `PLANNED` | Designed; not yet started |
+| `IN PROGRESS` | At least one task is being actively worked on |
+| `IMPLEMENTED` | All tasks done; pending validation |
+| `APPROVED` | Reviewed, validated, and accepted |
+| `SUPERSEDED` | Replaced by another spec |
+| `ABANDONED` | Cancelled; reason documented |
+
+**Per-task status** (in each task heading):
+
+| Value | Meaning |
+|---|---|
+| `PLANNED` | Not yet started |
+| `IN PROGRESS` | Being actively worked on |
+| `DONE` | Completed and verified against acceptance criteria |
+| `BLOCKED` | Cannot proceed; blocker identified |
+| `SKIPPED` | Intentionally omitted; reason documented |
+
+Each task heading and the spec header also carry a `LAST EDITED: YYYY-MM-DD` marker
+that must be updated whenever the task or spec changes.
+
+### 15.4 Agent rules for specs
+
+1. **Before implementing any non-trivial feature**, check `flutter/specs/` for an
+   existing spec. If one exists, read it in full before writing any code.
+2. **If no spec exists** for a requested feature, create one (or confirm with the
+   user that a spec is not required) before writing code.
+3. **Update status markers** as you work. Set a task to `IN PROGRESS` before
+   starting it; set it to `DONE` only after verifying its acceptance criteria.
+4. **Never mark a task DONE** unless it has been verified. Never mark the overall
+   spec `IMPLEMENTED` unless all tasks are `DONE`.
+5. **Never implement a feature that conflicts with its spec** without surfacing the
+   conflict to the user and updating the spec.
+6. **Specs must not contradict this document.** If a spec would require violating
+   a rule in AGENTS.md, surface the conflict before proceeding.
+
+### 15.5 Skill reference
+
+The `daloy-spec` skill (`.agents/skills/daloy-spec/SKILL.md`) contains detailed
+step-by-step workflows for creating, implementing, and updating specs. Load that skill
+when performing any spec-related task.
