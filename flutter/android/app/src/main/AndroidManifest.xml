@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Firebase Realtime Database requires network access. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Live GPS starting point for Sibacan point-to-point directions (MAP-002). -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
 
     <application
         android:label="daloy"
