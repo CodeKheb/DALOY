@@ -253,6 +253,23 @@ Firebase auth OK
 SENT   waterLevelCm=12.34 measuredAt=1790000000123 uuid=3f8a1c2e-9b4d-4c7a-8e12-5d6f7a8b9c0d in 412 ms
 ```
 
+### Sensor-only test (no Wi-Fi or Firebase)
+
+Use this environment to check HC-SR04 echoes and the distance-to-depth estimate
+without initializing networking, Firebase Authentication, or RTDB:
+
+```bash
+pio run -e esp32dev-sensor-test
+pio run -e esp32dev-sensor-test -t upload
+pio device monitor -e esp32dev-sensor-test
+```
+
+It reports the median of five valid pings once per second. `depthEstimateCm`
+uses `MOUNT_HEIGHT_CM`, which must be measured before treating it as a real
+water depth. `SENSOR INVALID` means no ping landed in the driver's 2–400 cm
+valid range. This environment does not include the Firebase or network source
+files and never sends readings to the database.
+
 Failure lines you will actually see, and what they mean:
 
 | Line | Meaning |

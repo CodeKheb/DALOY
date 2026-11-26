@@ -1,13 +1,20 @@
 #include <Arduino.h>
 
 #include "daloy_config.h"
+#include "ultrasonicSensor.h"
+
+#if !defined(SENSOR_TEST_ONLY)
 #include "web/firebase.h"
 #include "web/server.h"
-#include "ultrasonicSensor.h"
 #include "uuidGenerator.h"
+#endif
 
 static UltrasonicSensor waterSensor(PIN_TRIG, PIN_ECHO);
 
+#if defined(SENSOR_TEST_ONLY)
+static uint32_t lastSensorTestMs = 0;
+static constexpr uint32_t SENSOR_TEST_INTERVAL_MS = 1000;
+#else
 static uint32_t lastSampleMs = 0;
 static uint32_t lastAuthAttemptMs = 0;
 #if defined(FIREBASE_DUMMY_PUBLISH_ONCE)
@@ -15,10 +22,12 @@ static bool dummyPublishAttempted = false;
 #endif
 
 static constexpr uint32_t AUTH_RETRY_INTERVAL_MS = 30000;
+#endif
 #if defined(FIREBASE_DUMMY_PUBLISH_ONCE)
 static constexpr float DUMMY_WATER_LEVEL_CM = 12.34f;
 #endif
 
+#if !defined(SENSOR_TEST_ONLY)
 static void onNetworkUp() {
 #if !defined(FIREBASE_CONNECTIVITY_TEST_ONLY)
   // measuredAt depends on this clock; do not publish bogus epochs.
@@ -26,6 +35,7 @@ static void onNetworkUp() {
 #endif
   lastAuthAttemptMs = 0;  // allow an immediate auth attempt if needed
 }
+#endif
 
 #if defined(FIREBASE_DUMMY_PUBLISH_ONCE)
 static void publishDummyOnce() {
@@ -64,6 +74,10 @@ void setup() {
   Serial.println("DALOY node starting");
   Serial.printf("nodeId=%s pointId=%s\n", NODE_ID, POINT_ID);
 
+#if defined(SENSOR_TEST_ONLY)
+  Serial.println("SENSOR TEST ONLY: Wi-Fi and Firebase disabled; reporting local ultrasonic readings");
+  waterSensor.begin();
+#else
 #if !defined(FIREBASE_CONNECTIVITY_TEST_ONLY) && \
     !defined(FIREBASE_DUMMY_PUBLISH_ONCE)
   waterSensor.begin();
@@ -90,9 +104,26 @@ void setup() {
   } else {
     Serial.println("No Wi-Fi yet; will retry from loop()");
   }
+#endif
 }
 
 void loop() {
+#if defined(SENSOR_TEST_ONLY)
+  if (millis() - lastSensorTestMs < SENSOR_TEST_INTERVAL_MS) {
+    return;
+  }
+  lastSensorTestMs = millis();
+
+  float distanceCm = 0.0f;
+  if (!waterSensor.readDistanceCm(distanceCm)) {
+    Serial.println("SENSOR INVALID: no valid echo in 2-400 cm range");
+    return;
+  }
+
+  const float depthEstimateCm = MOUNT_HEIGHT_CM - distanceCm;
+  Serial.printf("SENSOR OK medianDistanceCm=%.2f depthEstimateCm=%.2f mountHeightCm=%.1f (not published)\n",
+                distanceCm, depthEstimateCm, MOUNT_HEIGHT_CM);
+#else
   // Auth refresh / library housekeeping.
   firebaseLoop();
 
@@ -174,4 +205,5 @@ void loop() {
                 (long long)reading.measuredAt,
                 reading.readingId.c_str(),
                 (unsigned long)rttMs);
+#endif
 }
