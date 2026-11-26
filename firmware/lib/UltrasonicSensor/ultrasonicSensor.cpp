@@ -24,9 +24,21 @@ float UltrasonicSensor::pingOnceCm() {
   const unsigned long durationUs =
       pulseIn(_echoPin, HIGH, ECHO_TIMEOUT_US);
   if (durationUs == 0) {
+#if defined(SENSOR_TEST_ONLY)
+    Serial.println("PING timeout: no HIGH echo pulse detected");
+#endif
     return -1.0f;  // no echo / timeout
   }
-  return (float)durationUs * CM_PER_US_ROUND_TRIP;
+
+  const float distanceCm = (float)durationUs * CM_PER_US_ROUND_TRIP;
+#if defined(SENSOR_TEST_ONLY)
+  const bool inRange = distanceCm >= MIN_DISTANCE_CM &&
+                       distanceCm <= MAX_DISTANCE_CM;
+  Serial.printf("PING durationUs=%lu distanceCm=%.2f %s\n",
+                durationUs, distanceCm,
+                inRange ? "IN RANGE" : "OUT OF RANGE (2-400 cm)");
+#endif
+  return distanceCm;
 }
 
 bool UltrasonicSensor::readDistanceCm(float &outDistanceCm) {
