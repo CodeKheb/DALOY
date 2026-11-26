@@ -1,0 +1,63 @@
+{
+  "type": "FeatureCollection",
+  "generator": "DALOY-Road-Network-Synthesizer",
+  "timestamp": "2026-11-26T12:00:00Z",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "way/macarthur_highway_placeholder",
+      "properties": {
+        "name": "MacArthur Highway (Placeholder)",
+        "ref": "Route 301",
+        "highway": "primary",
+        "is_placeholder": true
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [120.5461, 14.6930],
+          [120.5462, 14.6912],
+          [120.5464, 14.6896],
+          [120.5466, 14.6880],
+          [120.5468, 14.6860]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/sibacan_road_placeholder",
+      "properties": {
+        "name": "Sibacan Road (Placeholder)",
+        "highway": "secondary",
+        "is_placeholder": true
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [120.5430, 14.6898],
+          [120.5445, 14.6897],
+          [120.5464, 14.6896],
+          [120.5480, 14.6893],
+          [120.5495, 14.6890]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "way/sibacan_river_crossing_access",
+      "properties": {
+        "name": "River Crossing Access Road (Placeholder)",
+        "highway": "service",
+        "is_placeholder": true
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [120.5464, 14.6896],
+          [120.5472, 14.6885],
+          [120.5478, 14.6878]
+        ]
+      }
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 > **Feature ID:** MAP-001
 > **Feature Area:** Map / Visualization
-> **Status:** `PLANNED`
+> **Status:** `IMPLEMENTED`
 > **Last Edited:** 2026-11-26
 > **Author:** ryles (via /grill-me session)
 
@@ -60,7 +60,7 @@ No Firebase schema changes. No new pub.dev packages required (flutter_map alread
 ## Tasks
 
 ### T1 — Generate placeholder road GeoJSON asset
-`STATUS: PLANNED` · `LAST EDITED: 2026-11-26`
+`STATUS: DONE` · `LAST EDITED: 2026-11-26`
 
 Create `assets/sibacan_roads.geojson` containing approximate LineString geometry for the
 national road running through Sibacan, Balanga City, Bataan. Coordinates are approximated
@@ -75,7 +75,7 @@ around the known center `(14.6896, 120.5464)` and must be clearly marked as plac
 ---
 
 ### T2 — Register asset and load road geometry in MapScreen
-`STATUS: PLANNED` · `LAST EDITED: 2026-11-26`
+`STATUS: DONE` · `LAST EDITED: 2026-11-26`
 
 Extend `MapScreen` to load `sibacan_roads.geojson` during `initState`, parsing all
 `LineString` and `MultiLineString` features into a `List<List<LatLng>>` (one list per line).
@@ -88,7 +88,7 @@ Extend `MapScreen` to load `sibacan_roads.geojson` during `initState`, parsing a
 ---
 
 ### T3 — Render neutral road polyline layer
-`STATUS: PLANNED` · `LAST EDITED: 2026-11-26`
+`STATUS: DONE` · `LAST EDITED: 2026-11-26`
 
 Add a `PolylineLayer` to the `FlutterMap` children (positioned below the existing
 `PolygonLayer` and `MarkerLayer`) that draws the full road geometry in a neutral road color.
@@ -105,7 +105,7 @@ Add a `PolylineLayer` to the `FlutterMap` children (positioned below the existin
 ---
 
 ### T4 — Compute and render status segments
-`STATUS: PLANNED` · `LAST EDITED: 2026-11-26`
+`STATUS: DONE` · `LAST EDITED: 2026-11-26`
 
 For each `MonitoringStation` where `hasSurveyedLocation == true`, generate a short polyline
 segment centered on `(station.latitude, station.longitude)` spanning approximately 100-200 m
@@ -135,7 +135,7 @@ moving-dash effect.
 ---
 
 ### T5 — Road legend badge widget
-`STATUS: PLANNED` · `LAST EDITED: 2026-11-26`
+`STATUS: DONE` · `LAST EDITED: 2026-11-26`
 
 Create `lib/features/map/widgets/road_legend_badge.dart`. The badge is a compact floating
 card overlaid in the map's bottom-left corner, stacked above the existing OSM attribution chip.
