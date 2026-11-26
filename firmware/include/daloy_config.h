@@ -30,7 +30,7 @@ constexpr uint32_t SAMPLE_INTERVAL_MS = 10000;  // ~every 10 s, per architecture
 // This is the dry baseline used to convert distance -> water depth:
 //   waterLevelCm = MOUNT_HEIGHT_CM - measured distance
 // TODO: implement a proper mount height computer
-constexpr float MOUNT_HEIGHT_CM = 100.0f;
+constexpr float MOUNT_HEIGHT_CM = 30.0f;
 
 // Number of pings averaged (median) per reading.
 constexpr uint8_t ULTRASONIC_SAMPLES = 5;
