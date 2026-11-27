@@ -150,7 +150,7 @@ In accordance with user direction, the interface employs a spacious, breathy rhy
 - **Inactive Items:** Neutral Cool Slate (`#475569`).
 - **Destinations:** `Map`, `Monitoring`, `History` (persistent labels for instant recognition).
 - **Settings Circle Island:** Separate `62 dp` Pure White (`#FFFFFF`) circular button positioned `12 dp` to the right of the pill dock with matching border and shadow, opening `/settings`.
-- **Auto-Collapse Behavior:** When an active route summary card or a station detail modal sheet is open on the Map screen, the floating dock collapses into a compact circular toggle button (`44 dp`) on the right edge (tucked below the Recenter button) so bottom popups and cards remain unobstructed; tapping it expands/hides the dock on demand, and the station modal sheet renders on the root navigator above the shell.
+- **Auto-Collapse Behavior:** When an active route summary card or a station detail card is open on the Map screen, the floating dock hides and a compact circular toggle button (`44 dp`) sits inline alongside the Recenter button just above the top-right of the active card so users can expand/hide the dock on demand.
 
 ### 6.5 Marker Animation Behavior (Map Tab)
 - **Safe Stations:** Static, solid marker pin (Emerald Green `#15803D`) with clear water icon.
@@ -253,22 +253,13 @@ Accessed by tapping the floating search bar on the Map screen.
 
 ---
 
-### 7.4 Map Station Detail Modal (De-cluttered)
-The modal bottom sheet that appears when a marker is tapped or a search result is selected.
+### 7.4 Map Station Detail Card (Floating Split Card)
+The floating bottom card that appears when a marker is tapped or a search result / monitoring card is selected.
 
-**Layout (top to bottom, nothing nested in colored boxes):**
-1. **Drag handle** — Centered pill at the top.
-2. **Station Name** — Inter Bold, 20 sp. Full width.
-3. **Municipality** — Inter Regular, muted slate color.
-4. **Passability advisory** — Plain colored text. No background capsule, no border, no emoji:
-   - `Passable to all vehicles` (Forest Green `#15803D`)
-   - `Passable to heavy vehicles only` (Amber `#B45309`)
-   - `Impassable to all vehicles` (Crimson `#B91C1C`)
-5. **Stale notice (if applicable)** — Shown only when data is stale. Plain prose, muted amber color, no warning box or emoji:  
-   *"Data is stale (updated 3h ago). Field conditions may have changed."*
-6. **Unboxed metric row** — Three values displayed inline without container borders:  
-   `42.0 cm` &nbsp;·&nbsp; `Normal Stage` &nbsp;·&nbsp; `Rising`
-7. **Primary action button** — `View Historical Readings`. Clean, standard M3 filled button. No icon arrows.
+**Layout (matching the Route Summary Card split-card style):**
+- **Top-Left (Telemetry & Trend):** Prominent water level (`42.0 cm`), water stage (`Normal Stage`), and trend indicator (`Rising`, `Stable`, `Receding`).
+- **Top-Right (Station & Advisory):** Station Name (Inter Bold, 16 sp) with a compact close button (`✕`), passability advisory in plain semantic color, and conditional stale notice when data is stale.
+- **Bottom Row (History CTA):** Separated by a `1 dp` hairline divider, pairs a `38 dp` semantic rounded-square icon badge and `"View Historical Readings"` + relative freshness subtitle on the left with a `46 dp` Hydro Blue circular `>` action button on the right.
 
 ---
 
