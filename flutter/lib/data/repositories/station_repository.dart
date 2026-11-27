@@ -132,3 +132,6 @@ final connectivityProvider = StreamProvider<bool>((ref) {
 
 /// Shared state for the currently focused station (used for deep-linking Home -> Map -> History).
 final selectedStationIdProvider = StateProvider<String?>((ref) => null);
+
+/// Tracks whether the station modal bottom sheet is currently open on the Map tab.
+final isStationSheetOpenProvider = StateProvider<bool>((ref) => false);

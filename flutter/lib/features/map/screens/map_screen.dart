@@ -19,6 +19,8 @@ import '../providers/route_controller.dart';
 import '../widgets/route_summary_card.dart';
 import '../widgets/station_bottom_sheet.dart';
 import '../../../core/models/data_freshness.dart';
+import '../../../core/widgets/floating_island_dock.dart';
+import '../../../core/widgets/offline_banner.dart';
 import '../widgets/road_legend_badge.dart';
 
 /// Interactive Map screen displaying all monitored roadway flood sensors.
@@ -30,7 +32,7 @@ class MapScreen extends ConsumerStatefulWidget {
 }
 
 class _MapScreenState extends ConsumerState<MapScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   final MapController _mapController = MapController();
   static const LatLng _sibacanCenter = LatLng(14.6910, 120.5465);
   static const double _defaultZoom = 15.0;
@@ -38,12 +40,14 @@ class _MapScreenState extends ConsumerState<MapScreen>
 
   String? _lastSelectedStationId;
   bool _isMapReady = false;
+  bool _skipNextRecenterOnDeselect = false;
   List<LatLng> _sibacanPolygon = [];
   List<List<LatLng>> _roadPolylines = [];
   List<List<LatLng>> _insideSibacanRoadPolylines = [];
   List<List<LatLng>> _outsideSibacanRoadPolylines = [];
   List<List<LatLng>> _privateRoadPolylines = [];
   late final AnimationController _dashAnimationController;
+  AnimationController? _cameraAnimationController;
 
   @override
   void initState() {
@@ -58,6 +62,8 @@ class _MapScreenState extends ConsumerState<MapScreen>
 
   @override
   void dispose() {
+    _cameraAnimationController?.dispose();
+    _cameraAnimationController = null;
     _dashAnimationController.dispose();
     super.dispose();
   }
@@ -128,32 +134,89 @@ class _MapScreenState extends ConsumerState<MapScreen>
     }
   }
 
+  void _animateCameraTo(
+    LatLng destCenter,
+    double destZoom, {
+    double destRotation = 0.0,
+    Duration duration = const Duration(milliseconds: 520),
+  }) {
+    if (!_isMapReady) return;
+    _cameraAnimationController?.stop();
+    _cameraAnimationController?.dispose();
+    _cameraAnimationController = null;
+
+    final startCenter = _mapController.camera.center;
+    final startZoom = _mapController.camera.zoom;
+    final startRotation = _mapController.camera.rotation;
+
+    final controller = AnimationController(vsync: this, duration: duration);
+    _cameraAnimationController = controller;
+    final animation = CurvedAnimation(
+      parent: controller,
+      curve: Curves.easeInOutCubic,
+    );
+
+    final latTween = Tween<double>(
+      begin: startCenter.latitude,
+      end: destCenter.latitude,
+    );
+    final lngTween = Tween<double>(
+      begin: startCenter.longitude,
+      end: destCenter.longitude,
+    );
+    final zoomTween = Tween<double>(begin: startZoom, end: destZoom);
+    final rotationTween = Tween<double>(
+      begin: startRotation,
+      end: destRotation,
+    );
+
+    controller.addListener(() {
+      if (!mounted || !_isMapReady) return;
+      _mapController.moveAndRotate(
+        LatLng(
+          latTween.evaluate(animation),
+          lngTween.evaluate(animation),
+        ),
+        zoomTween.evaluate(animation),
+        rotationTween.evaluate(animation),
+      );
+    });
+
+    controller.addStatusListener((status) {
+      if (status == AnimationStatus.completed ||
+          status == AnimationStatus.dismissed) {
+        if (_cameraAnimationController == controller) {
+          _cameraAnimationController = null;
+        }
+        controller.dispose();
+      }
+    });
+
+    controller.forward();
+  }
+
   void _recenterOverview() {
     if (_sibacanPolygon.isNotEmpty) {
-      _fitOverviewTo([
-        ..._sibacanPolygon,
-        ..._insideSibacanRoadPolylines.expand((line) => line),
-      ]);
+      _fitOverviewTo(
+        [
+          ..._sibacanPolygon,
+          ..._insideSibacanRoadPolylines.expand((line) => line),
+        ],
+        animate: true,
+      );
     } else {
-      _mapController.move(_sibacanCenter, _defaultZoom);
-      _mapController.rotate(0);
+      _animateCameraTo(_sibacanCenter, _defaultZoom);
     }
   }
 
   void _focusStation(MonitoringStation station) {
-    // Dismiss any open bottom sheet so station sheets don't stack when
-    // clicking a new card from Home.
-    if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop();
-    }
     // A placeholder (0,0) point has no real location to focus on.
     if (station.hasSurveyedLocation) {
       final target = LatLng(station.latitude, station.longitude);
-      _mapController.move(target, _focusedZoom);
+      _animateCameraTo(target, _focusedZoom);
     } else {
       _recenterOverview();
     }
-    StationBottomSheet.show(context, station);
   }
 
   /// Builds status polylines for all surveyed stations, following the closest
@@ -302,15 +365,28 @@ class _MapScreenState extends ConsumerState<MapScreen>
     });
   }
 
-  void _fitOverviewTo(List<LatLng> points) {
+  void _fitOverviewTo(List<LatLng> points, {bool animate = false}) {
     if (!_isMapReady || points.isEmpty) return;
-    _mapController.fitCamera(
-      CameraFit.bounds(
-        bounds: LatLngBounds.fromPoints(points),
-        padding: const EdgeInsets.fromLTRB(44, 132, 44, 96),
+    final paddingInsets = MediaQuery.maybePaddingOf(context) ?? EdgeInsets.zero;
+    final cameraFit = CameraFit.bounds(
+      bounds: LatLngBounds.fromPoints(points),
+      padding: EdgeInsets.fromLTRB(
+        44.0,
+        paddingInsets.top + 120.0,
+        44.0,
+        paddingInsets.bottom +
+            FloatingIslandDock.dockHeight +
+            FloatingIslandDock.bottomMargin +
+            40.0,
       ),
     );
-    _mapController.rotate(0);
+    if (animate) {
+      final fitted = cameraFit.fit(_mapController.camera);
+      _animateCameraTo(fitted.center, fitted.zoom);
+    } else {
+      _mapController.fitCamera(cameraFit);
+      _mapController.rotate(0);
+    }
   }
 
   Future<void> _loadSibacanBoundary() async {
@@ -670,11 +746,45 @@ class _MapScreenState extends ConsumerState<MapScreen>
     return math.atan2(dx, dy);
   }
 
+  Widget _buildRecenterButton() {
+    return FloatingActionButton.small(
+      backgroundColor: AppColors.surface,
+      foregroundColor: AppColors.primary,
+      elevation: 3.0,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12.0),
+        side: const BorderSide(color: AppColors.cardBorder, width: 1.0),
+      ),
+      onPressed: _recenterOverview,
+      tooltip: 'Recenter Map',
+      child: const Icon(Icons.my_location_rounded, size: 20.0),
+    );
+  }
+
+  Widget _buildCardActionControls(bool isDockExpandedOverride) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        _buildRecenterButton(),
+        const SizedBox(width: 10.0),
+        CollapsedDockButton(
+          isExpanded: isDockExpandedOverride,
+          onTap: () => ref.read(dockExpandedOverrideProvider.notifier).state =
+              !isDockExpandedOverride,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final stationsAsync = ref.watch(stationsProvider);
     final selectedStationId = ref.watch(selectedStationIdProvider);
     final routeState = ref.watch(routeControllerProvider);
+    final isDockExpandedOverride = ref.watch(dockExpandedOverrideProvider);
+    final isStationSheetOpen = ref.watch(isStationSheetOpenProvider);
 
     ref.listen<RouteState>(routeControllerProvider, (previous, next) {
       if (!next.isPanelVisible &&
@@ -705,6 +815,19 @@ class _MapScreenState extends ConsumerState<MapScreen>
           final mappedStations = stations
               .where((station) => station.hasSurveyedLocation)
               .toList(growable: false);
+          final activeStation = selectedStationId == null
+              ? null
+              : stations.where((s) => s.id == selectedStationId).firstOrNull;
+          final showStationCard =
+              activeStation != null && !routeState.isPanelVisible;
+
+          if (showStationCard != isStationSheetOpen) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              ref.read(isStationSheetOpenProvider.notifier).state =
+                  showStationCard;
+            });
+          }
 
           // React to changes in selectedStationId so that:
           // - Clicking a card from Home focuses that station every time.
@@ -714,16 +837,17 @@ class _MapScreenState extends ConsumerState<MapScreen>
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (!mounted) return;
               if (selectedStationId != null) {
+                _skipNextRecenterOnDeselect = false;
                 final station = stations.where((s) => s.id == selectedStationId).firstOrNull;
                 if (station != null) {
                   _focusStation(station);
                 }
               } else {
-                // Close any open modal bottom sheet before showing the overview.
-                if (Navigator.of(context).canPop()) {
-                  Navigator.of(context).pop();
+                if (_skipNextRecenterOnDeselect) {
+                  _skipNextRecenterOnDeselect = false;
+                } else {
+                  _recenterOverview();
                 }
-                _recenterOverview();
               }
             });
           }
@@ -739,6 +863,12 @@ class _MapScreenState extends ConsumerState<MapScreen>
               _dashAnimationController.isAnimating) {
             _dashAnimationController.stop();
           }
+
+          final mediaPadding = MediaQuery.paddingOf(context);
+          final topSafe = mediaPadding.top;
+          final bottomSafe = mediaPadding.bottom;
+          final dockClearance = FloatingIslandDock.totalBottomClearance(context);
+          final hasBottomCard = routeState.isPanelVisible || showStationCard;
 
           return Stack(
             children: [
@@ -757,6 +887,12 @@ class _MapScreenState extends ConsumerState<MapScreen>
                     _scheduleOverviewFit();
                   },
                   onTap: (_, latLng) {
+                    if (selectedStationId != null) {
+                      _skipNextRecenterOnDeselect = true;
+                      ref.read(selectedStationIdProvider.notifier).state = null;
+                      ref.read(isStationSheetOpenProvider.notifier).state =
+                          false;
+                    }
                     ref
                         .read(routeControllerProvider.notifier)
                         .handleMapTap(latLng);
@@ -880,9 +1016,17 @@ class _MapScreenState extends ConsumerState<MapScreen>
                           condition: station.displayedCondition,
                           isSelected: isSelected,
                           onTap: () {
+                            if (routeState.isPanelVisible) {
+                              ref
+                                  .read(routeControllerProvider.notifier)
+                                  .clearRoute();
+                            }
                             ref
                                 .read(selectedStationIdProvider.notifier)
                                 .state = station.id;
+                            ref
+                                .read(isStationSheetOpenProvider.notifier)
+                                .state = true;
                             _focusStation(station);
                           },
                         ),
@@ -893,29 +1037,42 @@ class _MapScreenState extends ConsumerState<MapScreen>
               ),
 
               Positioned(
-                top: 104.0,
+                top: topSafe + 72.0,
                 left: AppSizes.screenMargin,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: AppColors.surface.withValues(alpha: 0.94),
-                    borderRadius: BorderRadius.circular(AppSizes.radiusPill),
-                    border: Border.all(color: AppColors.cardBorder),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                    child: Text(
-                      'Sibacan Road · Balanga City',
-                      style: AppTypography.labelSmall.copyWith(color: AppColors.primary),
+                right: AppSizes.screenMargin,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: AppColors.surface.withValues(alpha: 0.94),
+                        borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+                        border: Border.all(color: AppColors.cardBorder),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 7,
+                        ),
+                        child: Text(
+                          'Sibacan Road · Balanga City',
+                          style: AppTypography.labelSmall
+                              .copyWith(color: AppColors.primary),
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 6.0),
+                    const OfflineBanner(compact: true),
+                  ],
                 ),
               ),
 
-              if (mappedStations.isEmpty && !routeState.isPanelVisible)
+              if (mappedStations.isEmpty && !hasBottomCard)
                 Positioned(
                   left: AppSizes.screenMargin,
                   right: AppSizes.screenMargin,
-                  bottom: 64.0,
+                  bottom: dockClearance + 68.0,
                   child: Card(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
@@ -933,15 +1090,20 @@ class _MapScreenState extends ConsumerState<MapScreen>
                   ),
                 ),
 
-              // --- Floating Search Bar (Below Top App Bar) ---
+              // --- Floating Search Bar (Top of Map) ---
               Positioned(
                 left: AppSizes.screenMargin,
                 right: AppSizes.screenMargin,
-                top: AppSizes.spaceLg + 8.0,
+                top: topSafe + 12.0,
                 child: Card(
-                  elevation: 2.0,
+                  elevation: 3.0,
+                  shadowColor: const Color(0x1A0F172A),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+                    side: const BorderSide(
+                      color: AppColors.cardBorder,
+                      width: AppSizes.borderWidth,
+                    ),
                   ),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(AppSizes.radiusPill),
@@ -998,66 +1160,133 @@ class _MapScreenState extends ConsumerState<MapScreen>
                 ),
               ),
 
-              // --- Floating Recenter Button ---
+              // --- Floating Recenter Button (bottom-right when no bottom card is active) ---
+              if (!hasBottomCard)
+                Positioned(
+                  right: AppSizes.screenMargin,
+                  bottom: dockClearance + 14.0,
+                  child: _buildRecenterButton(),
+                ),
+
+              // --- Road Network Status Legend Badge (hidden while a bottom card is visible) ---
+              if (!hasBottomCard)
+                Positioned(
+                  left: AppSizes.screenMargin,
+                  bottom: dockClearance + 34.0,
+                  child: const RoadLegendBadge(),
+                ),
+
+              // --- Active Station / Route Card + Inline Controls (Animated Slide) ---
               Positioned(
-                right: AppSizes.screenMargin,
-                top: routeState.isPanelVisible ? 100.0 : null,
-                bottom: routeState.isPanelVisible ? null : AppSizes.spaceXl,
-                child: FloatingActionButton.small(
-                  backgroundColor: AppColors.surface,
-                  foregroundColor: AppColors.primary,
-                  elevation: 3.0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12.0),
-                    side: const BorderSide(color: AppColors.cardBorder, width: 1.0),
+                left: 12.0,
+                right: 12.0,
+                bottom: bottomSafe + 28.0,
+                child: IgnorePointer(
+                  ignoring: !hasBottomCard,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 240),
+                    reverseDuration: const Duration(milliseconds: 200),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    layoutBuilder: (currentChild, previousChildren) => Stack(
+                      alignment: Alignment.bottomCenter,
+                      children: [
+                        ...previousChildren,
+                        ?currentChild,
+                      ],
+                    ),
+                    transitionBuilder: (child, animation) => SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(0, 1.0),
+                        end: Offset.zero,
+                      ).animate(animation),
+                      child: FadeTransition(
+                        opacity: animation,
+                        child: child,
+                      ),
+                    ),
+                    child: routeState.isPanelVisible
+                        ? Column(
+                            key: const ValueKey('route-card'),
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  right: 4.0,
+                                  bottom: 10.0,
+                                ),
+                                child: _buildCardActionControls(
+                                  isDockExpandedOverride,
+                                ),
+                              ),
+                              RouteSummaryCard(
+                                routeState: routeState,
+                                onUseGps: () => ref
+                                    .read(routeControllerProvider.notifier)
+                                    .enableGpsStart(),
+                                onDisableGps: () => ref
+                                    .read(routeControllerProvider.notifier)
+                                    .disableGps(),
+                                onSelectStart: () => ref
+                                    .read(routeControllerProvider.notifier)
+                                    .selectStartSlot(),
+                                onSelectDestination: () => ref
+                                    .read(routeControllerProvider.notifier)
+                                    .selectDestinationSlot(),
+                                onSwap: () => ref
+                                    .read(routeControllerProvider.notifier)
+                                    .swapEndpoints(),
+                                onClear: () => ref
+                                    .read(routeControllerProvider.notifier)
+                                    .clearRoute(),
+                              ),
+                            ],
+                          )
+                        : showStationCard
+                            ? Column(
+                                key: const ValueKey('station-card'),
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      right: 4.0,
+                                      bottom: 10.0,
+                                    ),
+                                    child: _buildCardActionControls(
+                                      isDockExpandedOverride,
+                                    ),
+                                  ),
+                                  StationBottomSheet(
+                                    station: activeStation,
+                                    onClose: () {
+                                      _skipNextRecenterOnDeselect = true;
+                                      ref
+                                          .read(selectedStationIdProvider
+                                              .notifier)
+                                          .state = null;
+                                      ref
+                                          .read(isStationSheetOpenProvider
+                                              .notifier)
+                                          .state = false;
+                                    },
+                                  ),
+                                ],
+                              )
+                            : const SizedBox.shrink(
+                                key: ValueKey('no-bottom-card'),
+                              ),
                   ),
-                  onPressed: _recenterOverview,
-                  tooltip: 'Recenter Map',
-                  child: const Icon(Icons.my_location_rounded, size: 20.0),
                 ),
               ),
 
-              // --- Road Network Status Legend Badge (hidden while route card occupies bottom) ---
-              if (!routeState.isPanelVisible)
-                const Positioned(
-                  left: 8.0,
-                  bottom: 36.0,
-                  child: RoadLegendBadge(),
-                ),
-
-              // --- Active Route Summary Card (MAP-002) ---
-              if (routeState.isPanelVisible)
-                Positioned(
-                  left: 12.0,
-                  right: 12.0,
-                  bottom: 28.0,
-                  child: RouteSummaryCard(
-                    routeState: routeState,
-                    onUseGps: () => ref
-                        .read(routeControllerProvider.notifier)
-                        .enableGpsStart(),
-                    onDisableGps: () => ref
-                        .read(routeControllerProvider.notifier)
-                        .disableGps(),
-                    onSelectStart: () => ref
-                        .read(routeControllerProvider.notifier)
-                        .selectStartSlot(),
-                    onSelectDestination: () => ref
-                        .read(routeControllerProvider.notifier)
-                        .selectDestinationSlot(),
-                    onSwap: () => ref
-                        .read(routeControllerProvider.notifier)
-                        .swapEndpoints(),
-                    onClear: () => ref
-                        .read(routeControllerProvider.notifier)
-                        .clearRoute(),
-                  ),
-                ),
-
               // --- OSM Attribution in bottom left corner ---
               Positioned(
-                left: 8.0,
-                bottom: 8.0,
+                left: hasBottomCard ? 8.0 : AppSizes.screenMargin,
+                bottom: hasBottomCard
+                    ? bottomSafe + 6.0
+                    : dockClearance + 10.0,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.0),
                   decoration: BoxDecoration(
