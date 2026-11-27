@@ -19,6 +19,8 @@ import '../providers/route_controller.dart';
 import '../widgets/route_summary_card.dart';
 import '../widgets/station_bottom_sheet.dart';
 import '../../../core/models/data_freshness.dart';
+import '../../../core/widgets/floating_island_dock.dart';
+import '../../../core/widgets/offline_banner.dart';
 import '../widgets/road_legend_badge.dart';
 
 /// Interactive Map screen displaying all monitored roadway flood sensors.
@@ -38,6 +40,8 @@ class _MapScreenState extends ConsumerState<MapScreen>
 
   String? _lastSelectedStationId;
   bool _isMapReady = false;
+  bool _isStationSheetOpen = false;
+  int _stationSheetToken = 0;
   List<LatLng> _sibacanPolygon = [];
   List<List<LatLng>> _roadPolylines = [];
   List<List<LatLng>> _insideSibacanRoadPolylines = [];
@@ -141,10 +145,10 @@ class _MapScreenState extends ConsumerState<MapScreen>
   }
 
   void _focusStation(MonitoringStation station) {
-    // Dismiss any open bottom sheet so station sheets don't stack when
-    // clicking a new card from Home.
-    if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop();
+    // Dismiss any open station bottom sheet so sheets don't stack when
+    // clicking a new station from Home, Search, or Map.
+    if (_isStationSheetOpen) {
+      Navigator.of(context, rootNavigator: true).pop();
     }
     // A placeholder (0,0) point has no real location to focus on.
     if (station.hasSurveyedLocation) {
@@ -153,7 +157,14 @@ class _MapScreenState extends ConsumerState<MapScreen>
     } else {
       _recenterOverview();
     }
-    StationBottomSheet.show(context, station);
+    final token = ++_stationSheetToken;
+    _isStationSheetOpen = true;
+    ref.read(isStationSheetOpenProvider.notifier).state = true;
+    StationBottomSheet.show(context, station).whenComplete(() {
+      if (!mounted || _stationSheetToken != token) return;
+      _isStationSheetOpen = false;
+      ref.read(isStationSheetOpenProvider.notifier).state = false;
+    });
   }
 
   /// Builds status polylines for all surveyed stations, following the closest
@@ -304,10 +315,19 @@ class _MapScreenState extends ConsumerState<MapScreen>
 
   void _fitOverviewTo(List<LatLng> points) {
     if (!_isMapReady || points.isEmpty) return;
+    final paddingInsets = MediaQuery.maybePaddingOf(context) ?? EdgeInsets.zero;
     _mapController.fitCamera(
       CameraFit.bounds(
         bounds: LatLngBounds.fromPoints(points),
-        padding: const EdgeInsets.fromLTRB(44, 132, 44, 96),
+        padding: EdgeInsets.fromLTRB(
+          44.0,
+          paddingInsets.top + 120.0,
+          44.0,
+          paddingInsets.bottom +
+              FloatingIslandDock.dockHeight +
+              FloatingIslandDock.bottomMargin +
+              40.0,
+        ),
       ),
     );
     _mapController.rotate(0);
@@ -719,9 +739,9 @@ class _MapScreenState extends ConsumerState<MapScreen>
                   _focusStation(station);
                 }
               } else {
-                // Close any open modal bottom sheet before showing the overview.
-                if (Navigator.of(context).canPop()) {
-                  Navigator.of(context).pop();
+                // Close any open station modal bottom sheet before showing the overview.
+                if (_isStationSheetOpen) {
+                  Navigator.of(context, rootNavigator: true).pop();
                 }
                 _recenterOverview();
               }
@@ -739,6 +759,11 @@ class _MapScreenState extends ConsumerState<MapScreen>
               _dashAnimationController.isAnimating) {
             _dashAnimationController.stop();
           }
+
+          final mediaPadding = MediaQuery.paddingOf(context);
+          final topSafe = mediaPadding.top;
+          final bottomSafe = mediaPadding.bottom;
+          final dockClearance = FloatingIslandDock.totalBottomClearance(context);
 
           return Stack(
             children: [
@@ -893,21 +918,35 @@ class _MapScreenState extends ConsumerState<MapScreen>
               ),
 
               Positioned(
-                top: 104.0,
+                top: topSafe + 72.0,
                 left: AppSizes.screenMargin,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: AppColors.surface.withValues(alpha: 0.94),
-                    borderRadius: BorderRadius.circular(AppSizes.radiusPill),
-                    border: Border.all(color: AppColors.cardBorder),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                    child: Text(
-                      'Sibacan Road · Balanga City',
-                      style: AppTypography.labelSmall.copyWith(color: AppColors.primary),
+                right: AppSizes.screenMargin +
+                    (routeState.isPanelVisible ? 52.0 : 0.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: AppColors.surface.withValues(alpha: 0.94),
+                        borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+                        border: Border.all(color: AppColors.cardBorder),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 7,
+                        ),
+                        child: Text(
+                          'Sibacan Road · Balanga City',
+                          style: AppTypography.labelSmall
+                              .copyWith(color: AppColors.primary),
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 6.0),
+                    const OfflineBanner(compact: true),
+                  ],
                 ),
               ),
 
@@ -915,7 +954,7 @@ class _MapScreenState extends ConsumerState<MapScreen>
                 Positioned(
                   left: AppSizes.screenMargin,
                   right: AppSizes.screenMargin,
-                  bottom: 64.0,
+                  bottom: dockClearance + 68.0,
                   child: Card(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
@@ -933,15 +972,20 @@ class _MapScreenState extends ConsumerState<MapScreen>
                   ),
                 ),
 
-              // --- Floating Search Bar (Below Top App Bar) ---
+              // --- Floating Search Bar (Top of Map) ---
               Positioned(
                 left: AppSizes.screenMargin,
                 right: AppSizes.screenMargin,
-                top: AppSizes.spaceLg + 8.0,
+                top: topSafe + 12.0,
                 child: Card(
-                  elevation: 2.0,
+                  elevation: 3.0,
+                  shadowColor: const Color(0x1A0F172A),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+                    side: const BorderSide(
+                      color: AppColors.cardBorder,
+                      width: AppSizes.borderWidth,
+                    ),
                   ),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(AppSizes.radiusPill),
@@ -1001,8 +1045,8 @@ class _MapScreenState extends ConsumerState<MapScreen>
               // --- Floating Recenter Button ---
               Positioned(
                 right: AppSizes.screenMargin,
-                top: routeState.isPanelVisible ? 100.0 : null,
-                bottom: routeState.isPanelVisible ? null : AppSizes.spaceXl,
+                top: routeState.isPanelVisible ? topSafe + 72.0 : null,
+                bottom: routeState.isPanelVisible ? null : dockClearance + 14.0,
                 child: FloatingActionButton.small(
                   backgroundColor: AppColors.surface,
                   foregroundColor: AppColors.primary,
@@ -1019,10 +1063,10 @@ class _MapScreenState extends ConsumerState<MapScreen>
 
               // --- Road Network Status Legend Badge (hidden while route card occupies bottom) ---
               if (!routeState.isPanelVisible)
-                const Positioned(
-                  left: 8.0,
-                  bottom: 36.0,
-                  child: RoadLegendBadge(),
+                Positioned(
+                  left: AppSizes.screenMargin,
+                  bottom: dockClearance + 34.0,
+                  child: const RoadLegendBadge(),
                 ),
 
               // --- Active Route Summary Card (MAP-002) ---
@@ -1030,7 +1074,7 @@ class _MapScreenState extends ConsumerState<MapScreen>
                 Positioned(
                   left: 12.0,
                   right: 12.0,
-                  bottom: 28.0,
+                  bottom: bottomSafe + 28.0,
                   child: RouteSummaryCard(
                     routeState: routeState,
                     onUseGps: () => ref
@@ -1056,8 +1100,10 @@ class _MapScreenState extends ConsumerState<MapScreen>
 
               // --- OSM Attribution in bottom left corner ---
               Positioned(
-                left: 8.0,
-                bottom: 8.0,
+                left: routeState.isPanelVisible ? 8.0 : AppSizes.screenMargin,
+                bottom: routeState.isPanelVisible
+                    ? bottomSafe + 6.0
+                    : dockClearance + 10.0,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.0),
                   decoration: BoxDecoration(

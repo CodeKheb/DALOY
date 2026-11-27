@@ -29,6 +29,7 @@ class StationBottomSheet extends ConsumerWidget {
   static Future<void> show(BuildContext context, MonitoringStation station) {
     return showModalBottomSheet(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => StationBottomSheet(station: station),
