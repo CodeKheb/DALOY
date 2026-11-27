@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../config/app_sizes.dart';
 import '../core/widgets/floating_island_dock.dart';
 import '../data/repositories/station_repository.dart';
 import '../features/history/screens/history_screen.dart';
@@ -88,35 +87,23 @@ final GoRouter appRouter = GoRouter(
   ],
 );
 
-class _DaloyShellScaffold extends ConsumerStatefulWidget {
+class _DaloyShellScaffold extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
 
   const _DaloyShellScaffold({required this.navigationShell});
 
   @override
-  ConsumerState<_DaloyShellScaffold> createState() =>
-      _DaloyShellScaffoldState();
-}
-
-class _DaloyShellScaffoldState extends ConsumerState<_DaloyShellScaffold> {
-  bool _dockExpandedOverride = false;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     ref.listen<bool>(
       routeControllerProvider.select((s) => s.isPanelVisible),
       (_, _) {
-        if (_dockExpandedOverride) {
-          setState(() => _dockExpandedOverride = false);
-        }
+        ref.read(dockExpandedOverrideProvider.notifier).state = false;
       },
     );
     ref.listen<bool>(
       isStationSheetOpenProvider,
       (_, _) {
-        if (_dockExpandedOverride) {
-          setState(() => _dockExpandedOverride = false);
-        }
+        ref.read(dockExpandedOverrideProvider.notifier).state = false;
       },
     );
 
@@ -124,37 +111,15 @@ class _DaloyShellScaffoldState extends ConsumerState<_DaloyShellScaffold> {
       routeControllerProvider.select((s) => s.isPanelVisible),
     );
     final isStationSheetOpen = ref.watch(isStationSheetOpenProvider);
-    final shouldAutoCollapse = widget.navigationShell.currentIndex == 0 &&
-        (isRoutePanelVisible || isStationSheetOpen);
-    final showFullDock = !shouldAutoCollapse || _dockExpandedOverride;
-    final topSafe = MediaQuery.paddingOf(context).top;
+    final isDockExpandedOverride = ref.watch(dockExpandedOverrideProvider);
+    final isOnMap = navigationShell.currentIndex == 0;
+    final hideFullDock = isOnMap && (isRoutePanelVisible || isStationSheetOpen);
+    final showFullDock = !hideFullDock || (hideFullDock && isDockExpandedOverride);
 
     return Scaffold(
       body: Stack(
         children: [
-          Positioned.fill(child: widget.navigationShell),
-          Positioned(
-            right: AppSizes.screenMargin,
-            top: topSafe + 128.0,
-            child: AnimatedScale(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOutBack,
-              scale: shouldAutoCollapse ? 1.0 : 0.75,
-              child: AnimatedOpacity(
-                duration: const Duration(milliseconds: 180),
-                opacity: shouldAutoCollapse ? 1.0 : 0.0,
-                child: IgnorePointer(
-                  ignoring: !shouldAutoCollapse,
-                  child: CollapsedDockButton(
-                    isExpanded: _dockExpandedOverride,
-                    onTap: () => setState(
-                      () => _dockExpandedOverride = !_dockExpandedOverride,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
+          Positioned.fill(child: navigationShell),
           Positioned(
             left: 0,
             right: 0,
@@ -169,27 +134,25 @@ class _DaloyShellScaffoldState extends ConsumerState<_DaloyShellScaffold> {
                 child: IgnorePointer(
                   ignoring: !showFullDock,
                   child: FloatingIslandDock(
-                    selectedIndex: widget.navigationShell.currentIndex,
+                    selectedIndex: navigationShell.currentIndex,
                     onDestinationSelected: (index) {
-                      if (_dockExpandedOverride) {
-                        setState(() => _dockExpandedOverride = false);
-                      }
+                      ref.read(dockExpandedOverrideProvider.notifier).state =
+                          false;
                       // Map tab is default landing: clear any selected station
                       // so the map shows an overview of all nodes.
                       if (index == 0) {
                         ref.read(selectedStationIdProvider.notifier).state =
                             null;
                       }
-                      widget.navigationShell.goBranch(
+                      navigationShell.goBranch(
                         index,
                         initialLocation:
-                            index == widget.navigationShell.currentIndex,
+                            index == navigationShell.currentIndex,
                       );
                     },
                     onSettingsTap: () {
-                      if (_dockExpandedOverride) {
-                        setState(() => _dockExpandedOverride = false);
-                      }
+                      ref.read(dockExpandedOverrideProvider.notifier).state =
+                          false;
                       context.push('/settings');
                     },
                   ),

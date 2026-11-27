@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import '../../config/app_colors.dart';
 import '../../config/app_sizes.dart';
 import '../../config/app_strings.dart';
 import '../../config/app_typography.dart';
 
+/// Allows temporarily re-expanding the floating dock while a route card is
+/// active on the Map screen.
+final dockExpandedOverrideProvider = StateProvider<bool>((ref) => false);
+
 /// Floating island bottom navigation dock paired with a separate circular
 /// Settings island on the right.
-class FloatingIslandDock extends StatelessWidget {
+class FloatingIslandDock extends StatefulWidget {
   static const double dockHeight = 62.0;
   static const double bottomMargin = 16.0;
 
@@ -38,6 +43,13 @@ class FloatingIslandDock extends StatelessWidget {
     ),
   ];
 
+  @override
+  State<FloatingIslandDock> createState() => _FloatingIslandDockState();
+}
+
+class _FloatingIslandDockState extends State<FloatingIslandDock> {
+  bool _isDockPressed = false;
+
   static const List<_DockDestination> _destinations = [
     _DockDestination(
       icon: Icons.map_outlined,
@@ -56,6 +68,11 @@ class FloatingIslandDock extends StatelessWidget {
     ),
   ];
 
+  void _setDockPressed(bool pressed) {
+    if (_isDockPressed == pressed) return;
+    setState(() => _isDockPressed = pressed);
+  }
+
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
@@ -65,36 +82,71 @@ class FloatingIslandDock extends StatelessWidget {
         AppSizes.screenMargin,
         0,
         AppSizes.screenMargin,
-        bottomInset + bottomMargin,
+        bottomInset + FloatingIslandDock.bottomMargin,
       ),
       child: Row(
         children: [
           // --- Main Navigation Pill Island ---
           Expanded(
-            child: Container(
-              height: dockHeight,
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(dockHeight / 2),
-                border: Border.all(
-                  color: AppColors.cardBorder,
-                  width: AppSizes.borderWidth,
+            child: AnimatedScale(
+              scale: _isDockPressed ? 1.035 : 1.0,
+              duration: const Duration(milliseconds: 160),
+              curve: Curves.easeOutBack,
+              child: Container(
+                height: FloatingIslandDock.dockHeight,
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius:
+                      BorderRadius.circular(FloatingIslandDock.dockHeight / 2),
+                  border: Border.all(
+                    color: AppColors.cardBorder,
+                    width: AppSizes.borderWidth,
+                  ),
+                  boxShadow: FloatingIslandDock._islandShadow,
                 ),
-                boxShadow: _islandShadow,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(5.0),
-                child: Row(
-                  children: [
-                    for (int i = 0; i < _destinations.length; i++)
-                      Expanded(
-                        child: _DockTabItem(
-                          destination: _destinations[i],
-                          isSelected: selectedIndex == i,
-                          onTap: () => onDestinationSelected(i),
-                        ),
-                      ),
-                  ],
+                child: Padding(
+                  padding: const EdgeInsets.all(5.0),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final itemWidth =
+                          constraints.maxWidth / _destinations.length;
+                      final clampedIndex = widget.selectedIndex
+                          .clamp(0, _destinations.length - 1);
+
+                      return Stack(
+                        children: [
+                          AnimatedPositioned(
+                            duration: const Duration(milliseconds: 260),
+                            curve: Curves.easeOutCubic,
+                            left: clampedIndex * itemWidth,
+                            top: 0,
+                            bottom: 0,
+                            width: itemWidth,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryContainer,
+                                borderRadius: BorderRadius.circular(26.0),
+                              ),
+                            ),
+                          ),
+                          Row(
+                            children: [
+                              for (int i = 0; i < _destinations.length; i++)
+                                Expanded(
+                                  child: _DockTabItem(
+                                    destination: _destinations[i],
+                                    isSelected: widget.selectedIndex == i,
+                                    onTap: () =>
+                                        widget.onDestinationSelected(i),
+                                    onPressChanged: _setDockPressed,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
@@ -103,8 +155,8 @@ class FloatingIslandDock extends StatelessWidget {
 
           // --- Circular Settings Island ---
           SizedBox(
-            width: dockHeight,
-            height: dockHeight,
+            width: FloatingIslandDock.dockHeight,
+            height: FloatingIslandDock.dockHeight,
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: AppColors.surface,
@@ -113,7 +165,7 @@ class FloatingIslandDock extends StatelessWidget {
                   color: AppColors.cardBorder,
                   width: AppSizes.borderWidth,
                 ),
-                boxShadow: _islandShadow,
+                boxShadow: FloatingIslandDock._islandShadow,
               ),
               child: Material(
                 type: MaterialType.transparency,
@@ -122,7 +174,7 @@ class FloatingIslandDock extends StatelessWidget {
                 child: Tooltip(
                   message: AppStrings.navSettings,
                   child: InkWell(
-                    onTap: onSettingsTap,
+                    onTap: widget.onSettingsTap,
                     child: const Center(
                       child: Icon(
                         Icons.settings_outlined,
@@ -207,54 +259,54 @@ class _DockTabItem extends StatelessWidget {
   final _DockDestination destination;
   final bool isSelected;
   final VoidCallback onTap;
+  final ValueChanged<bool> onPressChanged;
 
   const _DockTabItem({
     required this.destination,
     required this.isSelected,
     required this.onTap,
+    required this.onPressChanged,
   });
 
   @override
   Widget build(BuildContext context) {
     final color = isSelected ? AppColors.primary : AppColors.textSecondary;
 
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(26.0),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOutCubic,
-          decoration: BoxDecoration(
-            color: isSelected ? AppColors.primaryContainer : Colors.transparent,
-            borderRadius: BorderRadius.circular(26.0),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 4.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                isSelected ? destination.selectedIcon : destination.icon,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      onTapDown: (_) => onPressChanged(true),
+      onTapUp: (_) => onPressChanged(false),
+      onTapCancel: () => onPressChanged(false),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 4.0),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              isSelected ? destination.selectedIcon : destination.icon,
+              color: color,
+              size: 20.0,
+            ),
+            const SizedBox(height: 2.0),
+            AnimatedDefaultTextStyle(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              style: TextStyle(
+                fontFamily: AppTypography.sansFont,
+                fontFamilyFallback: AppTypography.sansFallbacks,
+                fontSize: 11.0,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 color: color,
-                size: 20.0,
+                height: 1.1,
               ),
-              const SizedBox(height: 2.0),
-              Text(
+              child: Text(
                 destination.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: AppTypography.sansFont,
-                  fontFamilyFallback: AppTypography.sansFallbacks,
-                  fontSize: 11.0,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: color,
-                  height: 1.1,
-                ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
