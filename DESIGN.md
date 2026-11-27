@@ -48,10 +48,9 @@ Data freshness is strictly segregated from road passability status.
 - **Tone:** Smooth, modern transit utility with a serious, reliable civic-safety tone.
 - **Visual Feel:** Clean, uncluttered, high-legibility cards, crisp hydro-spatial mapping, and high-contrast alert indicators.
 
-### 3.2 Logo & Top App Bar Presentation
-- **App Bar Layout (Option 1):**
-  - **Left:** `[Logo Icon Badge] DALOY`
-  - **Right:** Settings Action Icon (Navigates to Settings / About)
+### 3.2 Logo & Top Search Presentation
+- **Main Shell Header:** No persistent top app bar across the three primary tabs (`Map`, `Monitoring`, `History`). On the Map screen, a floating search pill occupies the top safe area with the compact DALOY logo badge on the left and *"Search..."* prompt. Monitoring and History use their large screen titles inside the top safe area.
+- **Settings Entry:** A separate circular Settings island (`Icons.settings_outlined`) sits to the right of the floating bottom dock.
 - **Logo Asset:** Placeholder custom icon widget in initial implementation. The finalized `.png` / `.svg` vector asset will be provided by the user and dropped into assets.
 
 ---
@@ -145,11 +144,13 @@ In accordance with user direction, the interface employs a spacious, breathy rhy
 - **Elevation:** Subtle ambient drop shadow (`elevation: 2.0`, shadow color `Color(0x0D0F172A)`).
 - **Visual Outcome:** Structured, tactile, and distinct from the `#F4F7F9` scaffold background without feeling heavy.
 
-### 6.4 Navigation Bar Appearance (FEMA Minimalist / Direct — Option 2)
-- **Background:** Pure White (`#FFFFFF`) with a 1 dp top border (`#E2E8F0`).
-- **Interaction Style:** Direct high-contrast icon and label transition to Primary Hydro Blue (`#0277BD`) when active (no background pill indicator), matching the clean, utilitarian FEMA style.
-- **Inactive Items:** Neutral Cool Slate (`#64748B`).
-- **Destinations:** `Home`, `Map`, `History` (persistent labels for instant recognition).
+### 6.4 Floating Island Dock & Settings Island
+- **Floating Pill Dock:** Pure White (`#FFFFFF`) capsule (`62 dp` height) inset within `20 dp` horizontal margins and floating `16 dp` above the bottom safe area, with a `1 dp` border (`#E2E8F0`) and soft ambient shadow.
+- **Interaction Style:** Active destination highlights with a soft Hydro Blue pill (`#E1F5FE`), Primary Hydro Blue (`#0277BD`) icon, and bold label.
+- **Inactive Items:** Neutral Cool Slate (`#475569`).
+- **Destinations:** `Map`, `Monitoring`, `History` (persistent labels for instant recognition).
+- **Settings Circle Island:** Separate `62 dp` Pure White (`#FFFFFF`) circular button positioned `12 dp` to the right of the pill dock with matching border and shadow, opening `/settings`.
+- **Auto-Collapse Behavior:** When an active route summary card or a station detail modal sheet is open on the Map screen, the floating dock collapses into a compact circular toggle button (`44 dp`) on the right edge (tucked below the Recenter button) so bottom popups and cards remain unobstructed; tapping it expands/hides the dock on demand, and the station modal sheet renders on the root navigator above the shell.
 
 ### 6.5 Marker Animation Behavior (Map Tab)
 - **Safe Stations:** Static, solid marker pin (Emerald Green `#15803D`) with clear water icon.
@@ -170,14 +171,14 @@ The application employs a **Map-First Experience** where the primary landing scr
 ```mermaid
 graph TD
   Root[DALOY Application Shell]
-  Root --> TopBar[Top App Bar: Logo + DALOY + Settings]
-  Root --> BottomNav[Bottom Navigation Bar: 3 Tabs]
+  Root --> BottomDock[Floating Island Dock: 3 Tabs + Circular Settings Island]
 
-  BottomNav --> Tab1[Map Screen - Default Landing]
-  BottomNav --> Tab2[Monitoring Screen - Card Feed]
-  BottomNav --> Tab3[History Screen - Analytics & Charts]
+  BottomDock --> Tab1[Map Screen - Default Landing]
+  BottomDock --> Tab2[Monitoring Screen - Card Feed]
+  BottomDock --> Tab3[History Screen - Analytics & Charts]
+  BottomDock --> Settings[Settings Screen]
 
-  Tab1 --> FloatSearch[Floating Search Bar: Logo + Search Placeholder]
+  Tab1 --> FloatSearch[Top Floating Search Bar: Logo + Search Placeholder]
   FloatSearch -->|Tap| SearchView[Dedicated Search Screen]
   SearchView --> SummaryBar[Compact Summary Bar: Total, Safe, Caution, Impassable, Stale]
   SearchView --> SearchList[Status-Dot Minimalist Results List]
@@ -189,11 +190,11 @@ graph TD
 ```
 
 ### 7.1 Primary Landing Screen: Map-First Overview
-- **Landing Default:** Launching DALOY opens directly into the fullscreen **Map** viewport (`/map`), centered on barangay Sibacan, Balanga City, Bataan (14.6896° N, 120.5464° E) at zoom level 16 to frame all active sensor nodes clearly.
-- **Top App Bar:** Retains the persistent `DaloyAppBar` (`[Logo] DALOY` on left, Settings icon on right).
-- **Floating Search Bar:** Positioned over the map directly below the top bar:
+- **Landing Default:** Launching DALOY opens directly into the full-bleed **Map** viewport (`/map`), extending behind the status bar and centered on barangay Sibacan, Balanga City, Bataan (14.6896° N, 120.5464° E) at zoom level 16 to frame all active sensor nodes clearly.
+- **Top Search Bar (Replaces Top Bar):** Positioned over the top of the map directly below the status bar safe area:
   - **Left:** Compact DALOY logo icon badge (without text).
-  - **Right:** Search placeholder: *"Search..."*.
+  - **Middle / Right:** Search placeholder *"Search..."* and search icon.
+- **Top Context Chips:** The `'Sibacan Road · Balanga City'` pill and compact floating offline pill (when offline) sit directly below the floating search bar.
 - **Camera State Preservation:** Camera position (pan/zoom) is preserved when switching between bottom tabs.
 - **Floating Recenter Button:** Located at bottom-right (`Icons.my_location_rounded`), resets viewport to frame all stations in barangay Sibacan, Balanga City, Bataan.
 - **Sibacan Boundary Border:** A translucent Hydro Blue polygon outline (`#0277BD`, 2.0px stroke, 8% fill) traces the exact barangay boundary (sourced from `assets/sibacan_boundary.geojson`, OpenStreetMap relation 3547957 / PSGC 0300803017). Always visible; never obscures markers or labels.
@@ -288,7 +289,7 @@ The modal bottom sheet that appears when a marker is tapped or a search result i
 ---
 
 ### 7.6 Settings & About
-- Accessed via the top-right app-bar gear icon.
+- Accessed via the circular Settings island on the right side of the floating bottom dock.
 - Settings menu with general preferences placeholders and an About DALOY tile.
 - About screen contains structured academic research documentation in clean typography.
 
