@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../../../config/app_colors.dart';
+import '../../../config/app_sizes.dart';
 import '../../../config/app_typography.dart';
 import '../../../core/models/route_result.dart';
+import '../../../core/widgets/floating_surface.dart';
 import '../providers/route_controller.dart';
 
-/// Compact bottom card displaying active Sibacan route details, passability
-/// advisories, and quick actions (Use My GPS, Swap, Clear) in a split-card
-/// layout.
+/// Material 3 floating sheet displaying active Sibacan route details,
+/// passability advisories, and quick actions (Use My GPS, Swap, Clear).
 class RouteSummaryCard extends StatelessWidget {
   final RouteState routeState;
   final VoidCallback onUseGps;
@@ -30,26 +31,38 @@ class RouteSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.daloyColors;
     final hasBoth =
         routeState.startPoint != null && routeState.destinationPoint != null;
 
-    return Material(
-      color: AppColors.surface.withValues(alpha: 0.98),
-      elevation: 6.0,
-      shadowColor: const Color(0x1F0F172A),
-      borderRadius: BorderRadius.circular(22.0),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22.0),
-          border: Border.all(color: AppColors.cardBorder),
-        ),
+    return FloatingSurface(
+      borderRadius: BorderRadius.circular(AppSizes.radiusSheet),
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: BorderRadius.circular(AppSizes.radiusSheet),
+        clipBehavior: Clip.antiAlias,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // --- M3 Drag Handle ---
+            Padding(
+              padding: const EdgeInsets.only(top: 10.0),
+              child: Center(
+                child: Container(
+                  width: 32.0,
+                  height: 4.0,
+                  decoration: BoxDecoration(
+                    color: c.outlineVariant,
+                    borderRadius: BorderRadius.circular(2.0),
+                  ),
+                ),
+              ),
+            ),
+
             // --- Top Half: Sensor/Distance Status (Left) + A -> B Timeline (Right) ---
             Padding(
-              padding: const EdgeInsets.fromLTRB(16.0, 14.0, 12.0, 12.0),
+              padding: const EdgeInsets.fromLTRB(16.0, 12.0, 12.0, 12.0),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -73,15 +86,11 @@ class RouteSummaryCard extends StatelessWidget {
               ),
             ),
 
-            const Divider(
-              height: 1.0,
-              thickness: 1.0,
-              color: AppColors.divider,
-            ),
+            const Divider(height: 1.0, thickness: 1.0),
 
-            // --- Bottom Half: Extra Info/Warnings (Left) + Circular GPS Button (Right) ---
+            // --- Bottom Half: Extra Info/Warnings (Left) + GPS Action Button (Right) ---
             Padding(
-              padding: const EdgeInsets.fromLTRB(14.0, 10.0, 14.0, 12.0),
+              padding: const EdgeInsets.fromLTRB(14.0, 10.0, 14.0, 14.0),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -89,7 +98,7 @@ class RouteSummaryCard extends StatelessWidget {
                     child: _ExtraInfoSection(routeState: routeState),
                   ),
                   const SizedBox(width: 10.0),
-                  _GpsActionCircle(
+                  _GpsActionButton(
                     isGpsActive: routeState.isGpsActive,
                     isGpsLoading: routeState.isGpsLoading,
                     onUseGps: onUseGps,
@@ -112,37 +121,38 @@ class _StatusInfoColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.daloyColors;
     final route = routeState.activeRoute;
     final (statusLabel, statusColor, statusIcon) = route == null
         ? (
             routeState.startPoint == null ? 'Pick A & B' : 'Pick Point B',
-            AppColors.textSecondary,
+            c.onSurfaceVariant,
             Icons.route_rounded,
           )
         : switch (route.advisoryStatus) {
             RouteAdvisoryStatus.impassable => (
                 'Impassable',
-                AppColors.notPassable,
+                c.notPassable,
                 Icons.dangerous_rounded,
               ),
             RouteAdvisoryStatus.caution => (
                 'Caution · Heavy Only',
-                AppColors.caution,
+                c.caution,
                 Icons.warning_amber_rounded,
               ),
             RouteAdvisoryStatus.unverified => (
                 'Unverified Sensor',
-                AppColors.stale,
+                c.stale,
                 Icons.help_outline_rounded,
               ),
             RouteAdvisoryStatus.monitoredSafe => (
                 'Monitored Safe',
-                AppColors.safe,
+                c.safe,
                 Icons.check_circle_rounded,
               ),
             RouteAdvisoryStatus.unmonitored => (
                 'Unmonitored',
-                AppColors.primaryDark,
+                c.primary,
                 Icons.sensors_off_rounded,
               ),
           };
@@ -167,12 +177,13 @@ class _StatusInfoColumn extends StatelessWidget {
           route?.formattedDistance ?? 'Route',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: AppTypography.titleLarge.copyWith(
-            fontFamily: 'Inter',
-            fontSize: 20.0,
-            fontWeight: FontWeight.w700,
-            color: route == null ? AppColors.textSecondary : AppColors.textPrimary,
-            height: 1.15,
+          style: AppTypography.tabular(
+            AppTypography.titleLarge.copyWith(
+              fontSize: 20.0,
+              fontWeight: FontWeight.w700,
+              color: route == null ? c.onSurfaceVariant : c.onSurface,
+              height: 1.15,
+            ),
           ),
         ),
         const SizedBox(height: 3.0),
@@ -199,7 +210,7 @@ class _StatusInfoColumn extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.labelSmall.copyWith(
                   fontSize: 11.0,
-                  color: AppColors.textSecondary,
+                  color: c.onSurfaceVariant,
                   height: 1.25,
                 ),
               ),
@@ -230,6 +241,8 @@ class _EndpointTimeline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.daloyColors;
+    final isDark = context.isDarkMode;
     final start = routeState.startPoint;
     final dest = routeState.destinationPoint;
     final isGps = routeState.startSource == RouteEndpointSource.gps;
@@ -284,10 +297,10 @@ class _EndpointTimeline extends StatelessWidget {
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints.tightFor(width: 28.0, height: 28.0),
             visualDensity: VisualDensity.compact,
-            icon: const Icon(
+            icon: Icon(
               Icons.close_rounded,
               size: 18.0,
-              color: AppColors.textSecondary,
+              color: c.onSurfaceVariant,
             ),
           ),
         ),
@@ -303,10 +316,11 @@ class _EndpointTimeline extends StatelessWidget {
             width: 10.0,
             height: 10.0,
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: c.surfaceHigh,
               shape: BoxShape.circle,
               border: Border.all(
-                color: const Color(0xFF312E81),
+                color:
+                    isDark ? const Color(0xFF818CF8) : const Color(0xFF312E81),
                 width: 2.5,
               ),
             ),
@@ -324,10 +338,10 @@ class _EndpointTimeline extends StatelessWidget {
                   constraints:
                       const BoxConstraints.tightFor(width: 28.0, height: 28.0),
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.swap_vert_rounded,
                     size: 18.0,
-                    color: AppColors.textSecondary,
+                    color: c.onSurfaceVariant,
                   ),
                 )
               : null,
@@ -358,6 +372,8 @@ class _EndpointRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.daloyColors;
+
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
@@ -367,12 +383,12 @@ class _EndpointRow extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(6.0, 4.0, 2.0, 4.0),
           decoration: BoxDecoration(
             color: isActive
-                ? AppColors.primaryContainer.withValues(alpha: 0.55)
+                ? c.primaryContainer.withValues(alpha: 0.55)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(10.0),
             border: isActive
                 ? Border.all(
-                    color: AppColors.primary.withValues(alpha: 0.45),
+                    color: c.primary.withValues(alpha: 0.45),
                   )
                 : null,
           ),
@@ -396,9 +412,7 @@ class _EndpointRow extends StatelessWidget {
                       style: AppTypography.bodyMedium.copyWith(
                         fontSize: 13.0,
                         fontWeight: FontWeight.w600,
-                        color: isPlaceholder
-                            ? AppColors.textSecondary
-                            : AppColors.textPrimary,
+                        color: isPlaceholder ? c.onSurfaceVariant : c.onSurface,
                         height: 1.2,
                       ),
                     ),
@@ -409,7 +423,7 @@ class _EndpointRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.labelSmall.copyWith(
                         fontSize: 11.0,
-                        color: AppColors.textMuted,
+                        color: c.textMuted,
                         height: 1.2,
                       ),
                     ),
@@ -435,6 +449,8 @@ class _VerticalDashedLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.daloyColors;
+
     return SizedBox(
       width: 10.0,
       height: height,
@@ -446,7 +462,7 @@ class _VerticalDashedLine extends StatelessWidget {
             width: 1.5,
             height: 2.5,
             decoration: BoxDecoration(
-              color: AppColors.textMuted.withValues(alpha: 0.7),
+              color: c.textMuted.withValues(alpha: 0.7),
               borderRadius: BorderRadius.circular(1.0),
             ),
           ),
@@ -463,6 +479,7 @@ class _ExtraInfoSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.daloyColors;
     final route = routeState.activeRoute;
     final notices = <String>[];
 
@@ -492,7 +509,8 @@ class _ExtraInfoSection extends StatelessWidget {
       notices.add(routeState.feedbackMessage!);
     }
 
-    final (badgeBg, badgeFg, badgeIcon) = _resolveBadgeStyle(route, routeState);
+    final (badgeBg, badgeFg, badgeIcon) =
+        _resolveBadgeStyle(route, routeState, c);
 
     final primaryLine = notices.isNotEmpty
         ? notices.first
@@ -528,9 +546,7 @@ class _ExtraInfoSection extends StatelessWidget {
                 style: AppTypography.labelMedium.copyWith(
                   fontSize: 12.0,
                   fontWeight: FontWeight.w600,
-                  color: notices.isNotEmpty
-                      ? AppColors.textPrimary
-                      : AppColors.textSecondary,
+                  color: notices.isNotEmpty ? c.onSurface : c.onSurfaceVariant,
                   height: 1.25,
                 ),
               ),
@@ -542,7 +558,7 @@ class _ExtraInfoSection extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.labelSmall.copyWith(
                     fontSize: 11.0,
-                    color: AppColors.textSecondary,
+                    color: c.onSurfaceVariant,
                     height: 1.25,
                   ),
                 ),
@@ -557,71 +573,72 @@ class _ExtraInfoSection extends StatelessWidget {
   (Color, Color, IconData) _resolveBadgeStyle(
     RouteResult? route,
     RouteState state,
+    DaloyColors c,
   ) {
     if (route != null) {
       if (route.isBlocked) {
         return (
-          AppColors.notPassableContainer,
-          AppColors.notPassable,
+          c.notPassableContainer,
+          c.notPassable,
           Icons.dangerous_rounded,
         );
       }
       if (route.advisoryStatus == RouteAdvisoryStatus.caution) {
         return (
-          AppColors.cautionContainer,
-          AppColors.caution,
+          c.cautionContainer,
+          c.caution,
           Icons.warning_amber_rounded,
         );
       }
       if (route.reroutedAroundFlood) {
         return (
-          AppColors.safeContainer,
-          AppColors.safe,
+          c.safeContainer,
+          c.safe,
           Icons.alt_route_rounded,
         );
       }
       if (route.hasUnverifiedSegments) {
         return (
-          AppColors.staleContainer,
-          AppColors.stale,
+          c.staleContainer,
+          c.stale,
           Icons.schedule_rounded,
         );
       }
       if (route.hasOffRoadSegment) {
         return (
-          AppColors.surfaceVariant,
-          AppColors.textSecondary,
+          c.surfaceHighest,
+          c.onSurfaceVariant,
           Icons.more_horiz_rounded,
         );
       }
       return (
-        AppColors.primaryContainer,
-        AppColors.primary,
+        c.primaryContainer,
+        c.onPrimaryContainer,
         Icons.directions_rounded,
       );
     }
     if (state.feedbackMessage != null) {
       return (
-        AppColors.primaryContainer,
-        AppColors.primaryDark,
+        c.primaryContainer,
+        c.onPrimaryContainer,
         Icons.info_outline_rounded,
       );
     }
     return (
-      AppColors.primaryContainer,
-      AppColors.primary,
+      c.primaryContainer,
+      c.onPrimaryContainer,
       Icons.directions_rounded,
     );
   }
 }
 
-class _GpsActionCircle extends StatelessWidget {
+class _GpsActionButton extends StatelessWidget {
   final bool isGpsActive;
   final bool isGpsLoading;
   final VoidCallback onUseGps;
   final VoidCallback onDisableGps;
 
-  const _GpsActionCircle({
+  const _GpsActionButton({
     required this.isGpsActive,
     required this.isGpsLoading,
     required this.onUseGps,
@@ -630,8 +647,9 @@ class _GpsActionCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = isGpsActive ? AppColors.primaryContainer : AppColors.primary;
-    final fg = isGpsActive ? AppColors.primary : Colors.white;
+    final c = context.daloyColors;
+    final bg = isGpsActive ? c.primary : c.primaryContainer;
+    final fg = isGpsActive ? c.onPrimary : c.onPrimaryContainer;
 
     return Tooltip(
       message: isGpsActive
@@ -639,13 +657,10 @@ class _GpsActionCircle extends StatelessWidget {
           : 'Use My GPS as Start',
       child: Material(
         color: bg,
-        shape: CircleBorder(
-          side: isGpsActive
-              ? const BorderSide(color: AppColors.primary, width: 1.5)
-              : BorderSide.none,
+        shape: const RoundedRectangleBorder(
+          borderRadius: AppSizes.fabBorderRadius,
         ),
-        elevation: isGpsActive ? 0.0 : 3.0,
-        shadowColor: AppColors.primary.withValues(alpha: 0.35),
+        elevation: 0,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: isGpsLoading

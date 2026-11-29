@@ -10,10 +10,12 @@ import '../../../config/app_colors.dart';
 import '../../../config/app_sizes.dart';
 import '../../../config/app_strings.dart';
 import '../../../config/app_typography.dart';
+import '../../../config/env.dart';
 import '../../../core/domain/road_graph.dart';
 import '../../../core/models/monitoring_station.dart';
 import '../../../core/models/route_result.dart';
 import '../../../core/widgets/animated_danger_marker.dart';
+import '../../../core/widgets/floating_surface.dart';
 import '../../../data/repositories/station_repository.dart';
 import '../providers/route_controller.dart';
 import '../widgets/route_summary_card.dart';
@@ -225,7 +227,10 @@ class _MapScreenState extends ConsumerState<MapScreen>
   /// Stations with current, known conditions get a solid color segment.
   /// Stations with stale or unavailable data get an animated grey dashed segment.
   /// Placeholder (0,0) coordinates are never rendered.
-  List<Polyline> _buildStatusSegments(List<MonitoringStation> mappedStations) {
+  List<Polyline> _buildStatusSegments(
+    List<MonitoringStation> mappedStations,
+    DaloyColors c,
+  ) {
     final polylines = <Polyline>[];
 
     for (final station in mappedStations) {
@@ -239,12 +244,12 @@ class _MapScreenState extends ConsumerState<MapScreen>
               station.displayedCondition == null;
 
       if (isStaleOrUnavailable) {
-        // White backing prevents the blue road line from bleeding through dash gaps.
+        // Casing prevents the blue road line from bleeding through dash gaps.
         polylines.add(
           Polyline(
             points: roadSegment,
             strokeWidth: 7.0,
-            color: Colors.white.withValues(alpha: 0.92),
+            color: c.mapCasing.withValues(alpha: 0.92),
             strokeCap: StrokeCap.round,
           ),
         );
@@ -265,7 +270,7 @@ class _MapScreenState extends ConsumerState<MapScreen>
               Polyline(
                 points: _slicePath(roadSegment, s, e),
                 strokeWidth: 6.0,
-                color: AppColors.unavailable,
+                color: c.unavailable,
                 strokeCap: StrokeCap.round,
               ),
             );
@@ -276,7 +281,7 @@ class _MapScreenState extends ConsumerState<MapScreen>
           Polyline(
             points: roadSegment,
             strokeWidth: 6.0,
-            color: station.displayedCondition!.color,
+            color: station.displayedCondition!.colorFor(c),
             strokeCap: StrokeCap.round,
           ),
         );
@@ -525,9 +530,14 @@ class _MapScreenState extends ConsumerState<MapScreen>
     return points;
   }
 
-  List<Polyline> _buildRoutePolylines(RouteResult route) {
+  List<Polyline> _buildRoutePolylines(
+    RouteResult route,
+    DaloyColors c,
+    bool isDark,
+  ) {
     final points = route.polylinePoints;
-    const routeIndigo = Color(0xFF312E81);
+    final routeIndigo =
+        isDark ? const Color(0xFF818CF8) : const Color(0xFF312E81);
     final polylines = <Polyline>[];
 
     // 0. Secondary fallback via private roads (less saturated, layered beneath primary).
@@ -537,7 +547,7 @@ class _MapScreenState extends ConsumerState<MapScreen>
         Polyline(
           points: secondary.polylinePoints,
           strokeWidth: 7.0,
-          color: Colors.white.withValues(alpha: 0.78),
+          color: c.mapCasing.withValues(alpha: 0.78),
           strokeCap: StrokeCap.round,
           strokeJoin: StrokeJoin.round,
         ),
@@ -559,7 +569,7 @@ class _MapScreenState extends ConsumerState<MapScreen>
         Polyline(
           points: points,
           strokeWidth: 9.5,
-          color: Colors.white.withValues(alpha: 0.96),
+          color: c.mapCasing.withValues(alpha: 0.96),
           strokeCap: StrokeCap.round,
           strokeJoin: StrokeJoin.round,
         ),
@@ -570,7 +580,7 @@ class _MapScreenState extends ConsumerState<MapScreen>
           Polyline(
             points: points,
             strokeWidth: 5.5,
-            color: AppColors.notPassable,
+            color: c.notPassable,
             strokeCap: StrokeCap.round,
             strokeJoin: StrokeJoin.round,
             pattern: StrokePattern.dashed(segments: const [10, 7]),
@@ -596,7 +606,7 @@ class _MapScreenState extends ConsumerState<MapScreen>
         Polyline(
           points: connector,
           strokeWidth: 7.0,
-          color: Colors.white.withValues(alpha: 0.92),
+          color: c.mapCasing.withValues(alpha: 0.92),
           strokeCap: StrokeCap.round,
           pattern: StrokePattern.dashed(segments: const [6, 7]),
         ),
@@ -618,9 +628,15 @@ class _MapScreenState extends ConsumerState<MapScreen>
     return polylines;
   }
 
-  List<Marker> _buildRouteMarkers(RouteState routeState) {
+  List<Marker> _buildRouteMarkers(
+    RouteState routeState,
+    DaloyColors c,
+    bool isDark,
+  ) {
     final markers = <Marker>[];
     final route = routeState.activeRoute;
+    final routeIndigo =
+        isDark ? const Color(0xFF818CF8) : const Color(0xFF312E81);
 
     // Directional chevron markers spaced along the active route polyline.
     if (route != null && route.polylinePoints.length >= 2) {
@@ -652,16 +668,14 @@ class _MapScreenState extends ConsumerState<MapScreen>
                   angle: angle,
                   child: Container(
                     decoration: BoxDecoration(
-                      color: route.isBlocked
-                          ? AppColors.notPassable
-                          : const Color(0xFF312E81),
+                      color: route.isBlocked ? c.notPassable : routeIndigo,
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.5),
+                      border: Border.all(color: c.mapCasing, width: 1.5),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.keyboard_arrow_up_rounded,
                       size: 12.0,
-                      color: Colors.white,
+                      color: c.mapCasing,
                     ),
                   ),
                 ),
@@ -682,7 +696,7 @@ class _MapScreenState extends ConsumerState<MapScreen>
           child: IgnorePointer(
             child: Container(
               decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.22),
+                color: c.primary.withValues(alpha: 0.22),
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
@@ -690,9 +704,9 @@ class _MapScreenState extends ConsumerState<MapScreen>
                 width: 12.0,
                 height: 12.0,
                 decoration: BoxDecoration(
-                  color: AppColors.primary,
+                  color: c.primary,
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2.0),
+                  border: Border.all(color: c.mapCasing, width: 2.0),
                 ),
               ),
             ),
@@ -746,15 +760,18 @@ class _MapScreenState extends ConsumerState<MapScreen>
     return math.atan2(dx, dy);
   }
 
-  Widget _buildRecenterButton() {
+  Widget _buildRecenterButton(DaloyColors c, bool isDark) {
     return FloatingActionButton.small(
-      backgroundColor: AppColors.surface,
-      foregroundColor: AppColors.primary,
-      elevation: 3.0,
+      backgroundColor: c.primaryContainer,
+      foregroundColor: c.onPrimaryContainer,
+      elevation: isDark ? 0.0 : 2.0,
+      highlightElevation: isDark ? 0.0 : 4.0,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12.0),
-        side: const BorderSide(color: AppColors.cardBorder, width: 1.0),
+        borderRadius: AppSizes.fabBorderRadius,
+        side: isDark
+            ? BorderSide(color: c.outlineVariant.withValues(alpha: 0.6))
+            : BorderSide.none,
       ),
       onPressed: _recenterOverview,
       tooltip: 'Recenter Map',
@@ -762,12 +779,16 @@ class _MapScreenState extends ConsumerState<MapScreen>
     );
   }
 
-  Widget _buildCardActionControls(bool isDockExpandedOverride) {
+  Widget _buildCardActionControls(
+    bool isDockExpandedOverride,
+    DaloyColors c,
+    bool isDark,
+  ) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        _buildRecenterButton(),
+        _buildRecenterButton(c, isDark),
         const SizedBox(width: 10.0),
         CollapsedDockButton(
           isExpanded: isDockExpandedOverride,
@@ -780,6 +801,8 @@ class _MapScreenState extends ConsumerState<MapScreen>
 
   @override
   Widget build(BuildContext context) {
+    final c = context.daloyColors;
+    final isDark = context.isDarkMode;
     final stationsAsync = ref.watch(stationsProvider);
     final selectedStationId = ref.watch(selectedStationIdProvider);
     final routeState = ref.watch(routeControllerProvider);
@@ -804,8 +827,8 @@ class _MapScreenState extends ConsumerState<MapScreen>
 
     return Scaffold(
       body: stationsAsync.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
+        loading: () => Center(
+          child: CircularProgressIndicator(color: c.primary),
         ),
         error: (err, stack) => Center(
           child: Text('Map Error: $err'),
@@ -899,10 +922,9 @@ class _MapScreenState extends ConsumerState<MapScreen>
                   },
                 ),
                 children: [
-                  // 1. OSM Base Tiles
+                  // 1. CARTO Voyager (light) / Dark Matter (dark) Base Tiles
                   TileLayer(
-                    urlTemplate:
-                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    urlTemplate: Env.cartoTileUrl(isDark: isDark),
                     userAgentPackageName: 'com.daloy.floodmonitoring',
                   ),
                   // 2. Barangay context remains visible under road overlays.
@@ -911,8 +933,8 @@ class _MapScreenState extends ConsumerState<MapScreen>
                       if (_sibacanPolygon.isNotEmpty)
                         Polygon(
                           points: _sibacanPolygon,
-                          color: AppColors.primary.withValues(alpha: 0.07),
-                          borderColor: AppColors.primary.withValues(alpha: 0.72),
+                          color: c.primary.withValues(alpha: 0.07),
+                          borderColor: c.primary.withValues(alpha: 0.72),
                           borderStrokeWidth: 2.2,
                           pattern: StrokePattern.dashed(segments: const [8, 6]),
                         ),
@@ -925,7 +947,7 @@ class _MapScreenState extends ConsumerState<MapScreen>
                         return Polyline(
                           points: points,
                           strokeWidth: 5.5,
-                          color: Colors.white.withValues(alpha: 0.85),
+                          color: c.mapCasing.withValues(alpha: 0.85),
                           strokeCap: StrokeCap.round,
                         );
                       }).toList(),
@@ -935,7 +957,7 @@ class _MapScreenState extends ConsumerState<MapScreen>
                         return Polyline(
                           points: points,
                           strokeWidth: 3.4,
-                          color: const Color(0xFF64748B).withValues(alpha: 0.85),
+                          color: c.mapMutedRoad.withValues(alpha: 0.85),
                           strokeCap: StrokeCap.round,
                         );
                       }).toList(),
@@ -948,7 +970,7 @@ class _MapScreenState extends ConsumerState<MapScreen>
                         return Polyline(
                           points: points,
                           strokeWidth: 4.4,
-                          color: Colors.white.withValues(alpha: 0.82),
+                          color: c.mapCasing.withValues(alpha: 0.82),
                           strokeCap: StrokeCap.round,
                           pattern: const StrokePattern.dotted(spacingFactor: 1.9),
                         );
@@ -959,20 +981,20 @@ class _MapScreenState extends ConsumerState<MapScreen>
                         return Polyline(
                           points: points,
                           strokeWidth: 2.6,
-                          color: const Color(0xFF94A3B8).withValues(alpha: 0.92),
+                          color: c.textMuted.withValues(alpha: 0.92),
                           strokeCap: StrokeCap.round,
                           pattern: const StrokePattern.dotted(spacingFactor: 1.9),
                         );
                       }).toList(),
                     ),
                   ],
-                  // 3c. Inside-Sibacan public roads — primary blue with white casing
+                  // 3c. Inside-Sibacan public roads — primary blue with theme casing
                   PolylineLayer(
                     polylines: _insideSibacanRoadPolylines.map((points) {
                       return Polyline(
                         points: points,
                         strokeWidth: 7.0,
-                        color: Colors.white.withValues(alpha: 0.9),
+                        color: c.mapCasing.withValues(alpha: 0.9),
                         strokeCap: StrokeCap.round,
                       );
                     }).toList(),
@@ -982,7 +1004,7 @@ class _MapScreenState extends ConsumerState<MapScreen>
                       return Polyline(
                         points: points,
                         strokeWidth: 4.5,
-                        color: AppColors.primary.withValues(alpha: 0.92),
+                        color: c.primary.withValues(alpha: 0.92),
                         strokeCap: StrokeCap.round,
                       );
                     }).toList(),
@@ -990,19 +1012,23 @@ class _MapScreenState extends ConsumerState<MapScreen>
                   // 3b. Active flood-aware route polyline (above base roads, below status segments)
                   if (routeState.activeRoute != null)
                     PolylineLayer(
-                      polylines: _buildRoutePolylines(routeState.activeRoute!),
+                      polylines: _buildRoutePolylines(
+                        routeState.activeRoute!,
+                        c,
+                        isDark,
+                      ),
                     ),
                   // 4. Status segments — solid or animated dashed by freshness
                   AnimatedBuilder(
                     animation: _dashAnimationController,
                     builder: (context, _) => PolylineLayer(
-                      polylines: _buildStatusSegments(mappedStations),
+                      polylines: _buildStatusSegments(mappedStations, c),
                     ),
                   ),
                   // 4b. Route directional chevrons, Start/Destination pins, and live GPS dot
                   if (routeState.isPanelVisible)
                     MarkerLayer(
-                      markers: _buildRouteMarkers(routeState),
+                      markers: _buildRouteMarkers(routeState, c, isDark),
                     ),
                   // 5. Sensor node markers (interactive, topmost)
                   MarkerLayer(
@@ -1046,9 +1072,8 @@ class _MapScreenState extends ConsumerState<MapScreen>
                   children: [
                     DecoratedBox(
                       decoration: BoxDecoration(
-                        color: AppColors.surface.withValues(alpha: 0.94),
+                        color: c.secondaryContainer,
                         borderRadius: BorderRadius.circular(AppSizes.radiusPill),
-                        border: Border.all(color: AppColors.cardBorder),
                       ),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
@@ -1057,8 +1082,10 @@ class _MapScreenState extends ConsumerState<MapScreen>
                         ),
                         child: Text(
                           'Sibacan Road · Balanga City',
-                          style: AppTypography.labelSmall
-                              .copyWith(color: AppColors.primary),
+                          style: AppTypography.labelSmall.copyWith(
+                            color: c.onSecondaryContainer,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),
@@ -1083,7 +1110,7 @@ class _MapScreenState extends ConsumerState<MapScreen>
                         AppStrings.noSurveyedLocations,
                         textAlign: TextAlign.center,
                         style: AppTypography.bodyMedium.copyWith(
-                          color: AppColors.textSecondary,
+                          color: c.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -1095,65 +1122,58 @@ class _MapScreenState extends ConsumerState<MapScreen>
                 left: AppSizes.screenMargin,
                 right: AppSizes.screenMargin,
                 top: topSafe + 12.0,
-                child: Card(
-                  elevation: 3.0,
-                  shadowColor: const Color(0x1A0F172A),
-                  shape: RoundedRectangleBorder(
+                child: FloatingSurface(
+                  borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+                  child: Material(
+                    type: MaterialType.transparency,
                     borderRadius: BorderRadius.circular(AppSizes.radiusPill),
-                    side: const BorderSide(
-                      color: AppColors.cardBorder,
-                      width: AppSizes.borderWidth,
-                    ),
-                  ),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(AppSizes.radiusPill),
-                    onTap: () => context.push('/search'),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSizes.spaceMd,
-                        vertical: AppSizes.spaceSm + 2.0,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // Compact DALOY logo icon badge (without text)
-                          Container(
-                            width: 30.0,
-                            height: 30.0,
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [AppColors.primary, AppColors.primaryDark],
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(AppSizes.radiusPill),
+                      onTap: () => context.push('/search'),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSizes.spaceMd,
+                          vertical: AppSizes.spaceSm + 2.0,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // Compact DALOY logo icon badge
+                            Container(
+                              width: 30.0,
+                              height: 30.0,
+                              decoration: BoxDecoration(
+                                color: c.primaryContainer,
+                                borderRadius: BorderRadius.circular(10.0),
                               ),
-                              borderRadius: BorderRadius.circular(8.0),
-                            ),
-                            child: const Center(
-                              child: Icon(
-                                Icons.water_drop_rounded,
-                                color: Colors.white,
-                                size: 16.0,
+                              child: Center(
+                                child: Icon(
+                                  Icons.water_drop_rounded,
+                                  color: c.onPrimaryContainer,
+                                  size: 16.0,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: AppSizes.spaceSm),
-                          Expanded(
-                            child: Text(
-                              AppStrings.searchPlaceholder,
-                              style: AppTypography.bodyMedium.copyWith(
-                                color: AppColors.textSecondary,
-                                fontSize: 13.0,
+                            const SizedBox(width: AppSizes.spaceSm),
+                            Expanded(
+                              child: Text(
+                                AppStrings.searchPlaceholder,
+                                style: AppTypography.bodyMedium.copyWith(
+                                  color: c.onSurfaceVariant,
+                                  fontSize: 13.0,
+                                ),
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              overflow: TextOverflow.ellipsis,
                             ),
-                          ),
-                          const SizedBox(width: AppSizes.spaceXs),
-                          const Icon(
-                            Icons.search_rounded,
-                            color: AppColors.textMuted,
-                            size: 18.0,
-                          ),
-                        ],
+                            const SizedBox(width: AppSizes.spaceXs),
+                            Icon(
+                              Icons.search_rounded,
+                              color: c.textMuted,
+                              size: 18.0,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -1165,7 +1185,7 @@ class _MapScreenState extends ConsumerState<MapScreen>
                 Positioned(
                   right: AppSizes.screenMargin,
                   bottom: dockClearance + 14.0,
-                  child: _buildRecenterButton(),
+                  child: _buildRecenterButton(c, isDark),
                 ),
 
               // --- Road Network Status Legend Badge (hidden while a bottom card is visible) ---
@@ -1218,6 +1238,8 @@ class _MapScreenState extends ConsumerState<MapScreen>
                                 ),
                                 child: _buildCardActionControls(
                                   isDockExpandedOverride,
+                                  c,
+                                  isDark,
                                 ),
                               ),
                               RouteSummaryCard(
@@ -1256,6 +1278,8 @@ class _MapScreenState extends ConsumerState<MapScreen>
                                     ),
                                     child: _buildCardActionControls(
                                       isDockExpandedOverride,
+                                      c,
+                                      isDark,
                                     ),
                                   ),
                                   StationBottomSheet(
@@ -1281,21 +1305,27 @@ class _MapScreenState extends ConsumerState<MapScreen>
                 ),
               ),
 
-              // --- OSM Attribution in bottom left corner ---
+              // --- CARTO / OSM Attribution in bottom left corner ---
               Positioned(
                 left: hasBottomCard ? 8.0 : AppSizes.screenMargin,
                 bottom: hasBottomCard
                     ? bottomSafe + 6.0
                     : dockClearance + 10.0,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.0),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6.0,
+                    vertical: 2.0,
+                  ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.8),
+                    color: c.surfaceHigh.withValues(alpha: 0.85),
                     borderRadius: BorderRadius.circular(4.0),
                   ),
-                  child: const Text(
-                    '© OpenStreetMap contributors',
-                    style: TextStyle(fontSize: 9.0, color: Colors.black54),
+                  child: Text(
+                    '© OpenStreetMap · CARTO',
+                    style: AppTypography.labelSmall.copyWith(
+                      fontSize: 9.0,
+                      color: c.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ),
@@ -1326,18 +1356,23 @@ class _RoutePinBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.daloyColors;
+    final isDark = context.isDarkMode;
+
     return Container(
       decoration: BoxDecoration(
         color: color,
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 2.5),
-        boxShadow: const [
-          BoxShadow(
-            color: Colors.black26,
-            blurRadius: 6.0,
-            offset: Offset(0, 2),
-          ),
-        ],
+        border: Border.all(color: c.mapCasing, width: 2.5),
+        boxShadow: isDark
+            ? const []
+            : [
+                BoxShadow(
+                  color: c.overlayShadow,
+                  blurRadius: 6.0,
+                  offset: const Offset(0, 2),
+                ),
+              ],
       ),
       alignment: Alignment.center,
       child: Text(
