@@ -11,18 +11,19 @@ import '../../../data/repositories/station_repository.dart';
 import '../widgets/station_card.dart';
 
 /// Home Dashboard Screen.
-/// Displays monitored sensor nodes in a clean, spacious Direct Feed.
+/// Displays monitored sensor nodes in a spacious Material 3 tonal feed.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.daloyColors;
     final stationsAsync = ref.watch(stationsProvider);
     final bottomClearance =
         FloatingIslandDock.totalBottomClearance(context) + AppSizes.spaceLg;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: c.surface,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -30,8 +31,8 @@ class HomeScreen extends ConsumerWidget {
             const OfflineBanner(),
             Expanded(
               child: stationsAsync.when(
-                loading: () => const Center(
-                  child: CircularProgressIndicator(color: AppColors.primary),
+                loading: () => Center(
+                  child: CircularProgressIndicator(color: c.primary),
                 ),
                 error: (err, stack) => Center(
                   child: Padding(
@@ -39,20 +40,28 @@ class HomeScreen extends ConsumerWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.cloud_off_rounded, size: 48, color: AppColors.textMuted),
+                        Icon(
+                          Icons.cloud_off_rounded,
+                          size: 48,
+                          color: c.textMuted,
+                        ),
                         const SizedBox(height: AppSizes.spaceMd),
                         Text(
                           'Unable to load sensor stations',
-                          style: AppTypography.titleMedium,
+                          style: AppTypography.titleMedium.copyWith(
+                            color: c.onSurface,
+                          ),
                         ),
                         const SizedBox(height: AppSizes.spaceSm),
                         Text(
                           err.toString(),
-                          style: AppTypography.bodyMedium,
+                          style: AppTypography.bodyMedium.copyWith(
+                            color: c.onSurfaceVariant,
+                          ),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: AppSizes.spaceMd),
-                        ElevatedButton.icon(
+                        FilledButton.icon(
                           onPressed: () => ref.refresh(stationsProvider),
                           icon: const Icon(Icons.refresh_rounded),
                           label: const Text('Retry'),
@@ -63,7 +72,7 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 data: (stations) {
                   return RefreshIndicator(
-                    color: AppColors.primary,
+                    color: c.primary,
                     onRefresh: () async {
                       ref.invalidate(stationsProvider);
                       await ref.read(stationsProvider.future);
@@ -75,40 +84,67 @@ class HomeScreen extends ConsumerWidget {
                         AppSizes.screenMargin,
                         bottomClearance,
                       ),
-                      itemCount: stations.length + 1, // +1 for the top header section
+                      itemCount: stations.length + 1,
                       itemBuilder: (context, index) {
                         if (index == 0) {
-                          // Direct Feed Section Header
                           return Padding(
-                            padding: const EdgeInsets.only(bottom: AppSizes.spaceLg),
+                            padding:
+                                const EdgeInsets.only(bottom: AppSizes.spaceLg),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
+                                  'SIBACAN FLOOD NETWORK',
+                                  style: AppTypography.microLabel.copyWith(
+                                    color: c.primary,
+                                  ),
+                                ),
+                                const SizedBox(height: 4.0),
+                                Text(
                                   'Monitored Roadways',
-                                  style: AppTypography.displayLarge.copyWith(fontSize: 26.0),
+                                  style: AppTypography.displayLarge.copyWith(
+                                    fontSize: 26.0,
+                                    color: c.onSurface,
+                                  ),
                                 ),
                                 if (stations.any((s) =>
-                                    s.thresholdsOfficiallyValidated == false)) ...[
-                                  const SizedBox(height: AppSizes.spaceSm),
-                                  Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      const Icon(
-                                        Icons.info_outline_rounded,
-                                        size: 14.0,
-                                        color: AppColors.textSecondary,
+                                    s.thresholdsOfficiallyValidated ==
+                                    false)) ...[
+                                  const SizedBox(height: AppSizes.spaceSm + 2),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12.0,
+                                      vertical: 10.0,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: c.staleContainer,
+                                      borderRadius: BorderRadius.circular(
+                                        AppSizes.radiusMd,
                                       ),
-                                      const SizedBox(width: 6.0),
-                                      Expanded(
-                                        child: Text(
-                                          AppStrings.unvalidatedThresholdsNote,
-                                          style: AppTypography.labelSmall.copyWith(
-                                            color: AppColors.textSecondary,
+                                    ),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Icon(
+                                          Icons.info_outline_rounded,
+                                          size: 15.0,
+                                          color: c.stale,
+                                        ),
+                                        const SizedBox(width: 8.0),
+                                        Expanded(
+                                          child: Text(
+                                            AppStrings
+                                                .unvalidatedThresholdsNote,
+                                            style: AppTypography.labelSmall
+                                                .copyWith(
+                                              color: c.onSurfaceVariant,
+                                              height: 1.35,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ],
                               ],
@@ -118,12 +154,14 @@ class HomeScreen extends ConsumerWidget {
 
                         final station = stations[index - 1];
                         return Padding(
-                          padding: const EdgeInsets.only(bottom: AppSizes.cardGap),
+                          padding:
+                              const EdgeInsets.only(bottom: AppSizes.cardGap),
                           child: StationCard(
                             station: station,
                             onTap: () {
-                              // Set selected station for Map auto-zoom & bottom sheet
-                              ref.read(selectedStationIdProvider.notifier).state = station.id;
+                              ref
+                                  .read(selectedStationIdProvider.notifier)
+                                  .state = station.id;
                               context.go('/map');
                             },
                           ),

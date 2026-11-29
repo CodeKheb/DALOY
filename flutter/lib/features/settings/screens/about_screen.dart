@@ -10,8 +10,10 @@ class AboutScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.daloyColors;
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: c.surface,
       appBar: AppBar(
         title: const Text('About DALOY'),
         elevation: 0,
@@ -32,15 +34,18 @@ class AboutScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 4.0),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10.0,
+                        vertical: 4.0,
+                      ),
                       decoration: BoxDecoration(
-                        color: AppColors.primaryContainer,
-                        borderRadius: BorderRadius.circular(6.0),
+                        color: c.primaryContainer,
+                        borderRadius: BorderRadius.circular(8.0),
                       ),
                       child: Text(
                         'Research Study',
                         style: AppTypography.labelSmall.copyWith(
-                          color: AppColors.primaryDark,
+                          color: c.onPrimaryContainer,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -48,12 +53,17 @@ class AboutScreen extends StatelessWidget {
                     const SizedBox(height: AppSizes.spaceMd),
                     Text(
                       AppStrings.researchTitle,
-                      style: AppTypography.headlineMedium.copyWith(fontSize: 20.0),
+                      style: AppTypography.headlineMedium.copyWith(
+                        fontSize: 20.0,
+                        color: c.onSurface,
+                      ),
                     ),
                     const SizedBox(height: AppSizes.spaceSm),
                     Text(
                       'Acronym: ${AppStrings.researchAcronym} (Filipino for "Flow")',
-                      style: AppTypography.labelMedium.copyWith(color: AppColors.primary),
+                      style: AppTypography.labelMedium.copyWith(
+                        color: c.primary,
+                      ),
                     ),
                   ],
                 ),
@@ -63,6 +73,7 @@ class AboutScreen extends StatelessWidget {
 
             // --- System Purpose ---
             _buildSection(
+              c,
               title: 'Application Purpose',
               icon: Icons.lightbulb_outline_rounded,
               content: AppStrings.researchPurpose,
@@ -71,6 +82,7 @@ class AboutScreen extends StatelessWidget {
 
             // --- Research Background & Objectives ---
             _buildSection(
+              c,
               title: 'Background & Objectives',
               icon: Icons.menu_book_rounded,
               content: AppStrings.researchBackground,
@@ -79,6 +91,7 @@ class AboutScreen extends StatelessWidget {
 
             // --- Scope & Limitations ---
             _buildSection(
+              c,
               title: 'Scope & Limitations',
               icon: Icons.rule_rounded,
               content: AppStrings.researchScope,
@@ -87,6 +100,7 @@ class AboutScreen extends StatelessWidget {
 
             // --- Research Team & Developers ---
             _buildSection(
+              c,
               title: 'Research Team & Developers',
               icon: Icons.group_outlined,
               content: AppStrings.researchTeam,
@@ -102,18 +116,32 @@ class AboutScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.school_outlined, color: AppColors.primary, size: 20),
+                        Icon(
+                          Icons.school_outlined,
+                          color: c.primary,
+                          size: 20,
+                        ),
                         const SizedBox(width: AppSizes.spaceSm),
                         Text(
                           'Academic Institution & Adviser',
-                          style: AppTypography.titleMedium.copyWith(color: AppColors.primaryDark),
+                          style: AppTypography.titleMedium.copyWith(
+                            color: c.primary,
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: AppSizes.spaceMd),
-                    _buildInfoRow('Institution:', AppStrings.researchInstitution),
+                    _buildInfoRow(
+                      c,
+                      'Institution:',
+                      AppStrings.researchInstitution,
+                    ),
                     const SizedBox(height: AppSizes.spaceSm),
-                    _buildInfoRow('Research Adviser:', AppStrings.researchAdviser),
+                    _buildInfoRow(
+                      c,
+                      'Research Adviser:',
+                      AppStrings.researchAdviser,
+                    ),
                   ],
                 ),
               ),
@@ -129,20 +157,34 @@ class AboutScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.verified_outlined, color: AppColors.primary, size: 20),
+                        Icon(
+                          Icons.verified_outlined,
+                          color: c.primary,
+                          size: 20,
+                        ),
                         const SizedBox(width: AppSizes.spaceSm),
                         Text(
                           'Version & Build Information',
-                          style: AppTypography.titleMedium.copyWith(color: AppColors.primaryDark),
+                          style: AppTypography.titleMedium.copyWith(
+                            color: c.primary,
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: AppSizes.spaceMd),
-                    _buildInfoRow('Version:', AppStrings.appVersion),
+                    _buildInfoRow(c, 'Version:', AppStrings.appVersion),
                     const SizedBox(height: AppSizes.spaceSm),
-                    _buildInfoRow('Stage:', 'Initial Flutter Frontend (Mock Telemetry Mode)'),
+                    _buildInfoRow(
+                      c,
+                      'Stage:',
+                      'Initial Flutter Frontend (Mock Telemetry Mode)',
+                    ),
                     const SizedBox(height: AppSizes.spaceSm),
-                    _buildInfoRow('Framework:', 'Flutter & Material Design 3'),
+                    _buildInfoRow(
+                      c,
+                      'Framework:',
+                      'Flutter & Material Design 3',
+                    ),
                   ],
                 ),
               ),
@@ -154,7 +196,8 @@ class AboutScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSection({
+  Widget _buildSection(
+    DaloyColors c, {
     required String title,
     required IconData icon,
     required String content,
@@ -167,18 +210,21 @@ class AboutScreen extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(icon, color: AppColors.primary, size: 20),
+                Icon(icon, color: c.primary, size: 20),
                 const SizedBox(width: AppSizes.spaceSm),
                 Text(
                   title,
-                  style: AppTypography.titleMedium.copyWith(color: AppColors.primaryDark),
+                  style: AppTypography.titleMedium.copyWith(color: c.primary),
                 ),
               ],
             ),
             const SizedBox(height: AppSizes.spaceMd),
             Text(
               content,
-              style: AppTypography.bodyLarge.copyWith(height: 1.55),
+              style: AppTypography.bodyLarge.copyWith(
+                height: 1.55,
+                color: c.onSurfaceVariant,
+              ),
             ),
           ],
         ),
@@ -186,7 +232,7 @@ class AboutScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildInfoRow(String label, String value) {
+  Widget _buildInfoRow(DaloyColors c, String label, String value) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -194,13 +240,16 @@ class AboutScreen extends StatelessWidget {
           width: 120.0,
           child: Text(
             label,
-            style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+            style: AppTypography.bodyMedium.copyWith(
+              fontWeight: FontWeight.w600,
+              color: c.onSurfaceVariant,
+            ),
           ),
         ),
         Expanded(
           child: Text(
             value,
-            style: AppTypography.bodyMedium.copyWith(color: AppColors.textPrimary),
+            style: AppTypography.bodyMedium.copyWith(color: c.onSurface),
           ),
         ),
       ],

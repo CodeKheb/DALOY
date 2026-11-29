@@ -9,13 +9,7 @@ import '../../../../core/models/monitoring_station.dart';
 import '../../../../core/models/road_condition.dart';
 import '../../../../data/repositories/station_repository.dart';
 
-/// Dedicated full-screen search experience per DESIGN.md §7.2.
-///
-/// Layout (top to bottom):
-/// 1. Search Input Bar — full-width text field with back arrow and clear button
-/// 2. Plain Text Summary Bar — `3 Monitored · 1 Safe · 1 Caution · 1 Impassable`
-/// 3. Result Rows — plain rows separated by hairline dividers, no card boxes
-/// 4. Empty State — plain centered message when no stations match
+/// Material 3 full-screen search experience for monitored roadways.
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
 
@@ -44,6 +38,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.daloyColors;
     final stationsAsync = ref.watch(stationsProvider);
 
     return Scaffold(
@@ -57,17 +52,20 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           AppStrings.appName,
           style: AppTypography.titleLarge.copyWith(
             fontWeight: FontWeight.bold,
-            color: AppColors.primaryDark,
+            color: c.onSurface,
           ),
         ),
         centerTitle: false,
       ),
       body: stationsAsync.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
+        loading: () => Center(
+          child: CircularProgressIndicator(color: c.primary),
         ),
         error: (err, stack) => Center(
-          child: Text('Error: $err'),
+          child: Text(
+            'Error: $err',
+            style: AppTypography.bodyMedium.copyWith(color: c.onSurfaceVariant),
+          ),
         ),
         data: (stations) {
           final filtered = _filteredStations(stations);
@@ -100,7 +98,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // --- Search Input Bar ---
+              // --- M3 Pill Search Input Bar ---
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSizes.screenMargin,
@@ -111,18 +109,22 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 child: TextField(
                   controller: _searchController,
                   autofocus: true,
+                  style: AppTypography.bodyMedium.copyWith(color: c.onSurface),
                   decoration: InputDecoration(
                     hintText: AppStrings.searchPlaceholder,
                     hintStyle: AppTypography.bodyMedium.copyWith(
-                      color: AppColors.textMuted,
+                      color: c.textMuted,
                     ),
-                    prefixIcon: const Icon(
-                      Icons.arrow_back_rounded,
-                      color: AppColors.textSecondary,
+                    prefixIcon: Icon(
+                      Icons.search_rounded,
+                      color: c.onSurfaceVariant,
                     ),
                     suffixIcon: _query.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear_rounded),
+                            icon: Icon(
+                              Icons.clear_rounded,
+                              color: c.onSurfaceVariant,
+                            ),
                             onPressed: () {
                               _searchController.clear();
                               setState(() => _query = '');
@@ -130,7 +132,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           )
                         : null,
                     filled: true,
-                    fillColor: AppColors.surfaceVariant,
+                    fillColor: c.surfaceHigh,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: AppSizes.spaceMd,
                       vertical: AppSizes.spaceXs + 2.0,
@@ -141,8 +143,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppSizes.radiusPill),
-                      borderSide: const BorderSide(
-                        color: AppColors.primary,
+                      borderSide: BorderSide(
+                        color: c.primary,
                         width: 1.5,
                       ),
                     ),
@@ -151,20 +153,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 ),
               ),
 
-              // --- Plain Text Summary Bar (Always Visible) ---
-              // --- Compact Horizontal Summary Bar (Two-Row Card) ---
+              // --- Tonal Summary Card ---
               Card(
                 margin: const EdgeInsets.symmetric(
                   horizontal: AppSizes.screenMargin,
                 ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppSizes.radiusMd),
-                  side: const BorderSide(
-                    color: AppColors.cardBorder,
-                    width: AppSizes.borderWidth,
-                  ),
-                ),
-                elevation: AppSizes.cardElevation,
                 child: Padding(
                   padding: const EdgeInsets.all(AppSizes.spaceMd),
                   child: Column(
@@ -176,7 +169,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           Expanded(
                             flex: 1,
                             child: _SummaryDotItem(
-                              iconColor: AppColors.safe,
+                              iconColor: c.safe,
                               count: safeCount,
                               label: AppStrings.searchSummarySafe,
                             ),
@@ -184,7 +177,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           Expanded(
                             flex: 1,
                             child: _SummaryDotItem(
-                              iconColor: AppColors.caution,
+                              iconColor: c.caution,
                               count: cautionCount,
                               label: AppStrings.searchSummaryCaution,
                             ),
@@ -198,7 +191,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           Expanded(
                             flex: 1,
                             child: _SummaryDotItem(
-                              iconColor: AppColors.notPassable,
+                              iconColor: c.notPassable,
                               count: impassableCount,
                               label: AppStrings.searchSummaryImpassable,
                             ),
@@ -207,7 +200,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                             flex: 1,
                             child: staleCount > 0
                                 ? _SummaryDotItem(
-                                    iconColor: AppColors.stale,
+                                    iconColor: c.stale,
                                     count: staleCount,
                                     label: AppStrings.searchSummaryStale,
                                   )
@@ -218,7 +211,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       if (unavailableCount > 0) ...[
                         const SizedBox(height: AppSizes.spaceSm),
                         _SummaryDotItem(
-                          iconColor: AppColors.unavailable,
+                          iconColor: c.unavailable,
                           count: unavailableCount,
                           label: AppStrings.freshnessUnavailable,
                         ),
@@ -230,7 +223,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
               const SizedBox(height: AppSizes.spaceSm),
 
-              // --- Result Rows (Plain List, No Card Boxes) ---
+              // --- Result Rows ---
               Expanded(
                 child: filtered.isEmpty
                     ? Center(
@@ -240,7 +233,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                             Text(
                               AppStrings.searchEmptyTitle(_query),
                               style: AppTypography.bodyMedium.copyWith(
-                                color: AppColors.textPrimary,
+                                color: c.onSurface,
                                 fontWeight: FontWeight.w600,
                               ),
                               textAlign: TextAlign.center,
@@ -249,7 +242,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                             Text(
                               AppStrings.searchEmptySubtitle,
                               style: AppTypography.bodyMedium.copyWith(
-                                color: AppColors.textSecondary,
+                                color: c.onSurfaceVariant,
                               ),
                               textAlign: TextAlign.center,
                             ),
@@ -273,7 +266,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           final station = filtered[index];
                           final isStale = station.freshness.isStale;
 
-                          // Format relative time
                           final lastUpdated = station.lastUpdated;
                           String timeStr;
                           if (lastUpdated == null) {
@@ -285,7 +277,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                             } else if (diff.inMinutes < 60) {
                               timeStr = '${diff.inMinutes}m ago';
                             } else if (diff.inHours < 24) {
-                              timeStr = '${diff.inHours}h ${diff.inMinutes % 60}m ago';
+                              timeStr =
+                                  '${diff.inHours}h ${diff.inMinutes % 60}m ago';
                             } else {
                               timeStr = '${diff.inDays}d ago';
                             }
@@ -297,39 +290,46 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           return Column(
                             children: [
                               InkWell(
+                                borderRadius:
+                                    BorderRadius.circular(AppSizes.radiusMd),
                                 onTap: () {
-                                  ref.read(selectedStationIdProvider.notifier).state = station.id;
+                                  ref
+                                      .read(selectedStationIdProvider.notifier)
+                                      .state = station.id;
                                   context.pop();
                                 },
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: AppSizes.screenMargin,
-                                    vertical: AppSizes.spaceSm,
+                                    horizontal: AppSizes.spaceMd,
+                                    vertical: AppSizes.spaceSm + 2.0,
                                   ),
                                   child: Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      // --- Station / Road Name (Inter SemiBold) ---
                                       Expanded(
                                         child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: [
                                             Text(
                                               station.name,
-                                              style: AppTypography.labelLarge.copyWith(
-                                                fontFamily: 'Inter',
+                                              style: AppTypography.labelLarge
+                                                  .copyWith(
                                                 fontWeight: FontWeight.w600,
                                                 fontSize: 16.0,
-                                                color: AppColors.textPrimary,
+                                                color: c.onSurface,
                                               ),
                                             ),
                                             const SizedBox(height: 2.0),
-                                            // --- Line 2: Water level · time ago ---
                                             Text(
                                               '${station.formattedWaterLevel}  ·  $timeStr',
-                                              style: AppTypography.bodyMedium.copyWith(
-                                                color: AppColors.textSecondary,
-                                                fontSize: 13.0,
+                                              style: AppTypography.tabular(
+                                                AppTypography.bodyMedium
+                                                    .copyWith(
+                                                  color: c.onSurfaceVariant,
+                                                  fontSize: 13.0,
+                                                ),
                                               ),
                                             ),
                                           ],
@@ -339,13 +339,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                   ),
                                 ),
                               ),
-                              // Hairline divider
                               if (index < filtered.length - 1)
-                                Divider(
+                                const Divider(
                                   height: 1.0,
-                                  indent: AppSizes.screenMargin,
-                                  endIndent: AppSizes.screenMargin,
-                                  color: AppColors.cardBorder,
+                                  indent: AppSizes.spaceMd,
+                                  endIndent: AppSizes.spaceMd,
                                 ),
                             ],
                           );
@@ -360,7 +358,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 }
 
-/// Single summary item with a colored dot + count + label.
+/// Single summary item with a colored dot + tabular count + label.
 class _SummaryDotItem extends StatelessWidget {
   final Color iconColor;
   final int count;
@@ -374,6 +372,8 @@ class _SummaryDotItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.daloyColors;
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -385,12 +385,14 @@ class _SummaryDotItem extends StatelessWidget {
             shape: BoxShape.circle,
           ),
         ),
-        const SizedBox(width: AppSizes.spaceXs),
+        const SizedBox(width: AppSizes.spaceXs + 2),
         Text(
           '$count $label',
-          style: AppTypography.labelLarge.copyWith(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w600,
+          style: AppTypography.tabular(
+            AppTypography.labelLarge.copyWith(
+              color: c.onSurface,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],
