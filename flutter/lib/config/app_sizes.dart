@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Centralized dimensions, spacing scale, border radii, and elevation tokens for DALOY.
+/// Centralized dimensions, spacing scale, Material 3 border radii, and elevation tokens for DALOY.
 class AppSizes {
   AppSizes._();
 
@@ -18,19 +18,28 @@ class AppSizes {
   static const double cardGap = 16.0;
   static const double miniMapHeight = 125.0;
 
-  // --- Border Radii (Option A - Smooth Transit) ---
+  // --- Material 3 Border Radii ---
   static const double radiusSm = 8.0;
   static const double radiusMd = 12.0;
-  static const double radiusLg = 16.0; // Card radius
+  static const double radiusFab = 16.0; // Expressive squircle FABs
+  static const double radiusStrip = 16.0; // Telemetry strips & mini-maps
+  static const double radiusLg = 22.0; // Expressive M3 card radius
   static const double radiusPill = 20.0; // Badge & filter pill radius
-  static const double radiusSheet = 24.0; // Modal Bottom sheet radius
+  static const double radiusSheet = 28.0; // Modal / floating sheet radius
 
-  static const BorderRadius cardBorderRadius = BorderRadius.all(Radius.circular(radiusLg));
-  static const BorderRadius pillBorderRadius = BorderRadius.all(Radius.circular(radiusPill));
-  static const BorderRadius sheetBorderRadius = BorderRadius.vertical(top: Radius.circular(radiusSheet));
+  static const BorderRadius cardBorderRadius =
+      BorderRadius.all(Radius.circular(radiusLg));
+  static const BorderRadius pillBorderRadius =
+      BorderRadius.all(Radius.circular(radiusPill));
+  static const BorderRadius fabBorderRadius =
+      BorderRadius.all(Radius.circular(radiusFab));
+  static const BorderRadius stripBorderRadius =
+      BorderRadius.all(Radius.circular(radiusStrip));
+  static const BorderRadius sheetBorderRadius =
+      BorderRadius.vertical(top: Radius.circular(radiusSheet));
 
   // --- Elevation & Borders ---
-  static const double cardElevation = 2.0;
+  static const double cardElevation = 1.0;
   static const double borderWidth = 1.0;
 
   // --- Icon Sizes ---

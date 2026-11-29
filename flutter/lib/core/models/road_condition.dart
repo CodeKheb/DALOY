@@ -30,38 +30,30 @@ enum RoadCondition {
     }
   }
 
-  Color get color {
+  Color colorFor(DaloyColors c) {
     switch (this) {
       case RoadCondition.safe:
-        return AppColors.safe;
+        return c.safe;
       case RoadCondition.caution:
-        return AppColors.caution;
+        return c.caution;
       case RoadCondition.notPassable:
-        return AppColors.notPassable;
+        return c.notPassable;
     }
   }
 
-  Color get containerColor {
+  Color containerColorFor(DaloyColors c) {
     switch (this) {
       case RoadCondition.safe:
-        return AppColors.safeContainer;
+        return c.safeContainer;
       case RoadCondition.caution:
-        return AppColors.cautionContainer;
+        return c.cautionContainer;
       case RoadCondition.notPassable:
-        return AppColors.notPassableContainer;
+        return c.notPassableContainer;
     }
   }
 
-  Color get borderColor {
-    switch (this) {
-      case RoadCondition.safe:
-        return AppColors.safeBorder;
-      case RoadCondition.caution:
-        return AppColors.cautionBorder;
-      case RoadCondition.notPassable:
-        return AppColors.notPassableBorder;
-    }
-  }
+  Color borderColorFor(DaloyColors c) =>
+      colorFor(c).withValues(alpha: 0.32);
 
   IconData get icon {
     switch (this) {
@@ -74,5 +66,6 @@ enum RoadCondition {
     }
   }
 
-  bool get isDangerous => this == RoadCondition.caution || this == RoadCondition.notPassable;
+  bool get isDangerous =>
+      this == RoadCondition.caution || this == RoadCondition.notPassable;
 }

@@ -19,14 +19,14 @@ enum DataFreshness {
     }
   }
 
-  Color get color {
+  Color colorFor(DaloyColors c) {
     switch (this) {
       case DataFreshness.current:
-        return AppColors.fresh;
+        return c.fresh;
       case DataFreshness.stale:
-        return AppColors.stale;
+        return c.stale;
       case DataFreshness.unavailable:
-        return AppColors.unavailable;
+        return c.unavailable;
     }
   }
 
