@@ -55,66 +55,67 @@ Data freshness is strictly segregated from road passability status.
 
 ---
 
-## 4. Color Palette (FloodAlert / PegelAlarm Inspired)
+## 4. Color Palette (Material 3 · Hydro-Seeded Light & Dark)
 
-Directly modeled after the functional, high-clarity hydrological palette of **FloodAlert (PegelAlarm)**, balancing deep water blues with standard emergency alert gradations:
+DALOY uses an expressive **Material 3 (Material You)** hydro-blue seeded tonal color system (`ThemeExtension<DaloyColors>` via `context.daloyColors`, where `ColorScheme`'s `surfaceContainerLow` / `surfaceContainerHigh` / `surfaceContainerHighest` map to `surfaceLow` / `surfaceHigh` / `surfaceHighest` on `DaloyColors`), defaulting to `ThemeMode.system` with a **Dark Mode** toggle in **Settings** (`themeModeProvider`). Tonal container layering (`surface` → `surfaceContainerLow` → `surfaceContainerHigh`) replaces rigid `1 dp` card outlines.
 
-### 4.1 Primary Brand & Surface Colors
-| Token Name | Hex Code | Visual Preview / Description | Usage |
+### 4.1 Tonal Surfaces, Accent & Outline Tokens
+| Token Name | Light Hex | Dark Hex | Usage |
 | :--- | :--- | :--- | :--- |
-| `primary` | `#0277BD` | Hydro Blue | Top App Bar, active navigation tabs, primary CTA buttons |
-| `primaryContainer` | `#E1F5FE` | Soft Water Tint | Selected chip backgrounds, active card highlight borders |
-| `primaryDark` | `#01579B` | Deep Oceanic Blue | Status bar, elevated headers, high-contrast badges |
-| `secondary` | `#0097A7` | River Cyan | Secondary actions, water trend graphs, live indicators |
-| `background` | `#F4F7F9` | Crisp Ice Cool Gray | Main screen scaffold background |
-| `surface` | `#FFFFFF` | Pure White | Elevated cards, bottom sheets, dialogs |
-| `surfaceVariant` | `#EDF2F7` | Subtle Slate | Card borders, dividers, unselected tab items |
-| `textPrimary` | `#0F172A` | Slate Ink | High-emphasis headings, location names, primary numbers |
-| `textSecondary` | `#475569` | Cool Slate | Timestamps, subtitles, secondary metadata |
-| `textMuted` | `#94A3B8` | Muted Gray | Inactive labels, disabled hints |
+| `surface` | `#F7FAFD` | `#101418` | Main screen scaffold canvas |
+| `surfaceContainerLow` | `#EFF5FB` | `#181C20` | Primary content cards (`StationCard`, History, Settings, About) |
+| `surfaceContainerHigh` | `#E3EEF8` | `#22272D` | Telemetry strips, floating dock, SearchBar, Legend, sheets |
+| `surfaceContainerHighest` | `#D9E6F2` | `#2C3138` | Inactive switch tracks, secondary icon wells |
+| `outlineVariant` | `#C1C7CE` | `#41474D` | Sheet drag handles, segmented borders, subtle dividers |
+| `onSurface` | `#171C20` | `#E0E3E8` | High-emphasis headings, station names, telemetry |
+| `onSurfaceVariant` | `#41484D` | `#C1C7CE` | Timestamps, subtitles, secondary metadata |
+| `textMuted` | `#6D767D` | `#8B9198` | Uppercase micro-labels, inactive hints |
+| `primary` | `#006494` | `#8ECDFF` | Primary filled CTAs, Recenter/Nav accents, Sibacan boundary, chart line |
+| `onPrimary` | `#FFFFFF` | `#00344F` | Text/icons on `primary` surfaces |
+| `primaryContainer` | `#CBE6FF` | `#004B70` | Active dock pill indicator, SearchBar logo badge, Recenter FAB |
+| `onPrimaryContainer` | `#001E30` | `#CBE6FF` | Text/icons on `primaryContainer` |
+| `secondaryContainer` | `#D4E4F2` | `#354958` | Context chips, segmented active tabs, Settings circle, collapsed dock FAB |
+| `onSecondaryContainer` | `#0F1D27` | `#D4E4F2` | Text/icons on `secondaryContainer` |
 
-### 4.2 Road Condition Alert Colors (Functional Tiers)
-| Status | Badge Background | Text / Icon Color | Border / Accent | Semantic Meaning |
-| :--- | :--- | :--- | :--- | :--- |
-| **Safe** | `#DCFCE7` (Mint Green 100) | `#15803D` (Forest Green 700) | `#86EFAC` | Passable to all vehicles |
-| **Caution** | `#FEF3C7` (Amber 100) | `#B45309` (Deep Amber 700) | `#FDE68A` | Passable to heavy vehicles only |
-| **Not Passable** | `#FEE2E2` (Crimson 100) | `#B91C1C` (Signal Red 700) | `#FCA5A5` | Impassable to all vehicles |
+### 4.2 Road Condition Alert Colors (WCAG AA Tonal Tiers)
+| Status | Light Text / Icon | Dark Text / Icon | Light Container | Dark Container | Semantic Meaning |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Safe** | `#146C2E` | `#6DD58C` | `#C4EED0` | `#0F381E` | Passable to all vehicles |
+| **Caution** | `#9A4D00` | `#FFB95C` | `#FFDFBA` | `#472A00` | Passable to heavy vehicles only |
+| **Not Passable** | `#BA1A1A` | `#FFB4AB` | `#FFDAD6` | `#5C1111` | Impassable to all vehicles |
 
 ### 4.3 Data Freshness Indicators
-| State | Badge Style | Icon / Indicator | Behavior |
-| :--- | :--- | :--- | :--- |
-| **Current** | Subtle Teal / Emerald dot | `Icons.check_circle_outline` or live dot | Normal display |
-| **Stale** | Desaturated gray-amber badge (`#F5F5F4` / `#78716C`) | `Icons.warning_amber_rounded` | Shows "Stale Data — Verify Condition" notice |
-| **Unavailable** | Muted gray dashed pill (`#F1F5F9` / `#64748B`) | `Icons.cloud_off_rounded` | Shows "Offline" with last known timestamp |
+| State | Indicator | Behavior |
+| :--- | :--- | :--- |
+| **Current** | Teal/Emerald dot (`#006A60` Light / `#53DBC9` Dark) | Normal display |
+| **Stale** | Amber tonal pill (`#EFECE6` / `#9A4D00` Light; `#2A2722` / `#FFB95C` Dark) | Shows `Stale (Unconfirmed)` pill; stale `Safe` readings never display as confirmed green `Safe` |
+| **Unavailable** | Muted gray (`#6D767D` Light / `#8B9198` Dark) | Shows `Offline` / `-- cm` with last known timestamp |
 
 ---
 
-## 5. Typography System (Hybrid Academic-Utility)
+## 5. Typography System (Unified `Inter`)
 
-Based on **Alternative 1**, DALOY uses a hybrid typographical hierarchy that combines academic research authority on titles with high-speed commuter legibility for telemetry:
+DALOY uses a unified **Inter** typographic system (`pubspec.yaml` bundled asset, zero external font dependencies) with tight-tracked bold headings, uppercase tracked micro-labels (`microLabel`), and `FontFeature.tabularFigures()` on all numeric telemetry, timestamps, and chart axes.
 
-### 5.1 Font Families
-- **Display & Headings:** `Inter` (with fallback to `sans-serif`).
-  - Used for: App bar title ("DALOY"), screen headings, station names on cards, dialog titles.
-  - Conveys: Modern, clean transit-utility feel with high legibility at small sizes.
-- **Body, Numbers & Metadata:** Clean Sans-Serif (`Roboto` / `Inter` / system default sans-serif).
-  - Used for: Water depth readouts (e.g., `42 cm`), road passability badges (`Safe`, `Caution`, `Not Passable`), timestamps, coordinate data, chart axes, navigation bar labels.
-  - Conveys: High-clarity, instant readability, and glanceability in outdoor commuter conditions.
-- **Font Size Scaling:** Disabled. All text sizes are fixed in `sp` and do not scale with the device's system font size setting, ensuring uniform typography across all devices and users.
+### 5.1 Font Family & Scaling
+- **Unified Font:** `Inter` (with fallback to `sans-serif`) across all headings, body copy, telemetry numbers, badges, and navigation labels.
+- **Tabular Figures:** Enabled on `telemetryLarge`, `labelMedium`, `labelSmall`, and chart/search numeric strings so live water-level updates never shift layout width.
+- **Font Size Scaling:** Disabled (`TextScaler.noScaling`) for uniform telemetry legibility across devices.
 
 ### 5.2 Typographic Hierarchy
 | Style Role | Font Family | Size (sp) | Weight | Line Height | Usage |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `displayLarge` | Inter | 32 | Bold (700) | 1.2 | Prominent page titles, hero headers |
-| `headlineMedium` | Inter | 22 | Bold (700) | 1.25 | Location / station names on cards |
+| `displayLarge` | Inter | 28 | Bold (700) | 1.2 | Prominent page titles |
+| `headlineMedium` | Inter | 20 | Bold (700) | 1.25 | Location / station names on cards |
 | `titleLarge` | Inter | 18 | SemiBold (600) | 1.3 | Top app bar title, section headers |
-| `titleMedium` | Sans-Serif | 16 | Medium (500) | 1.3 | Card subtitles, sheet headers |
-| `bodyLarge` | Sans-Serif | 15 | Regular (400) | 1.4 | Paragraph text, About descriptions |
-| `bodyMedium` | Sans-Serif | 14 | Regular (400) | 1.4 | List items, secondary info |
-| `labelLarge` | Sans-Serif | 14 | SemiBold (600) | 1.2 | Primary action buttons, tab labels |
-| `labelMedium` | Sans-Serif | 12 | SemiBold (600) | 1.2 | Road condition badges, chart labels |
-| `labelSmall` | Sans-Serif | 11 | Regular (400) | 1.2 | Timestamps, freshness indicators |
-| `numericTelemetry` | Sans-Serif | 24 | Bold (700) | 1.1 | Water level readings (`42 cm`) |
+| `titleMedium` | Inter | 16 | SemiBold (600) | 1.35 | Card subtitles, sheet headers |
+| `bodyLarge` | Inter | 15 | Regular (400) | 1.5 | Paragraph text, About descriptions |
+| `bodyMedium` | Inter | 13.5 | Regular (400) | 1.45 | List items, passability guidance, secondary info |
+| `labelLarge` | Inter | 14 | SemiBold (600) | 1.2 | Primary action buttons, tab labels |
+| `labelMedium` | Inter | 12 | SemiBold (600) | 1.2 | Road condition badges, chart labels (tabular) |
+| `labelSmall` | Inter | 11 | Medium (500) | 1.2 | Timestamps, freshness indicators (tabular) |
+| `microLabel` | Inter | 10 | SemiBold (600) | 1.2 | Uppercase tracked micro-labels (`WATER LEVEL`, `UPDATED`) |
+| `telemetryLarge` | Inter | 24 | Bold (700) | 1.15 | Water level readings (`32.5 cm`, tabular) |
 
 ---
 
@@ -132,25 +133,25 @@ In accordance with user direction, the interface employs a spacious, breathy rhy
 | `spaceXl` | 24 dp | Vertical separation between dashboard sections |
 | `space2Xl`| 32 dp | Major component group separations |
 
-### 6.2 Border Radii (Smooth Transit — Option A)
-- **Cards & Containers:** `16 dp` corner radius (`BorderRadius.circular(16)`).
-- **Status Badges & Pills:** `12 dp` or capsule (`BorderRadius.circular(20)`).
-- **Interactive Buttons:** `12 dp` corner radius.
-- **Modal Bottom Sheets:** `24 dp` top corner radius (`BorderRadius.vertical(top: Radius.circular(24))`).
+### 6.2 Border Radii (Material 3 Expressive)
+- **Content Cards:** `22 dp` corner radius (`BorderRadius.circular(22)`).
+- **Inner Containers & Squircle FABs:** `16 dp` corner radius (`BorderRadius.circular(16)`).
+- **Status Pills & CTAs:** Full capsule (`BorderRadius.circular(999)` / `StadiumBorder`).
+- **Tonal Context Chips:** `10 dp` corner radius (`BorderRadius.circular(10)`).
+- **Modal Bottom Sheets & Map Cards:** `28 dp` corner radius (`BorderRadius.circular(28)`).
 
-### 6.3 Card Style: Hybrid (Outline + Ambient Elevation)
-- **Surface:** Pure White (`#FFFFFF`).
-- **Border:** 1 dp crisp slate outline (`#E2E8F0`).
-- **Elevation:** Subtle ambient drop shadow (`elevation: 2.0`, shadow color `Color(0x0D0F172A)`).
-- **Visual Outcome:** Structured, tactile, and distinct from the `#F4F7F9` scaffold background without feeling heavy.
+### 6.3 Card Style & Floating Chrome (Material 3 Tonal)
+- **Content Cards (Monitoring, History, Search, Settings, About):** Tonal `surfaceContainerLow` surfaces (`#EFF5FB` Light / `#181C20` Dark) with zero `1 dp` card borders, soft Light-mode elevation (`0x0F001E30`), and zero drop shadows in Dark Mode.
+- **Floating Chrome & Map Overlays:** Solid `surfaceContainerHigh` surfaces (`#E3EEF8` Light / `#22272D` Dark) with **no `BackdropFilter` frosted blur**, Light-only soft shadow (`blurRadius: 12`, `offset: (0, 4)`), and **zero drop shadows in Dark Mode** to prevent dark smudging over Dark Matter basemaps.
+- **Map Basemaps:** CARTO Voyager (`rastertiles/voyager`) in Light Mode and CARTO Dark Matter (`dark_all`) in Dark Mode for both `MapScreen` and `StationMiniMap`, configured via `Env.cartoTileUrl` (`?key=<CARTO_API_KEY>`).
 
 ### 6.4 Floating Island Dock & Settings Island
-- **Floating Pill Dock:** Pure White (`#FFFFFF`) capsule (`62 dp` height) inset within `20 dp` horizontal margins and floating `16 dp` above the bottom safe area, with a `1 dp` border (`#E2E8F0`) and soft ambient shadow.
-- **Interaction Style:** Active destination highlights with a soft Hydro Blue pill (`#E1F5FE`), Primary Hydro Blue (`#0277BD`) icon, and bold label.
-- **Inactive Items:** Neutral Cool Slate (`#475569`).
+- **Floating Pill Dock:** Solid `surfaceContainerHigh` capsule (`58–62 dp` height) inset within `20 dp` horizontal margins and floating `16 dp` above the bottom safe area.
+- **Interaction Style:** Active destination highlights with a `primaryContainer` pill and `onPrimaryContainer` icon/label, preserving press scale (`AnimatedScale`) and sliding pill (`AnimatedPositioned`) animations.
+- **Inactive Items:** Neutral `onSurfaceVariant` ink.
 - **Destinations:** `Map`, `Monitoring`, `History` (persistent labels for instant recognition).
-- **Settings Circle Island:** Separate `62 dp` Pure White (`#FFFFFF`) circular button positioned `12 dp` to the right of the pill dock with matching border and shadow, opening `/settings`.
-- **Auto-Collapse Behavior:** When an active route summary card or a station detail card is open on the Map screen, the floating dock hides and a compact circular toggle button (`44 dp`) sits inline alongside the Recenter button just above the top-right of the active card so users can expand/hide the dock on demand.
+- **Settings Circle Island:** Separate `58–62 dp` circular button in `secondaryContainer` / `onSecondaryContainer` (`primaryContainer` when active) positioned `12 dp` to the right of the pill dock, opening `/settings`.
+- **Auto-Collapse Behavior:** When an active route summary card or a station detail card is open on the Map screen, the floating dock slides/fades out (`AnimatedSlide` + `AnimatedOpacity`) and a compact `16 dp` squircle toggle button (`44 dp`, `secondaryContainer`) sits inline alongside the Recenter FAB above the active card.
 
 ### 6.5 Marker Animation Behavior (Map Tab)
 - **Safe Stations:** Static, solid marker pin (Emerald Green `#15803D`) with clear water icon.
@@ -235,54 +236,46 @@ Accessed by tapping the floating search bar on the Map screen.
 
 ---
 
-### 7.3 Monitoring Screen (Linear Minimalist Card Architecture)
-- **Tab Placement:** Second destination in bottom navigation bar (`Monitoring`).
-- **Linear Reading Hierarchy (Zero Top-Right Clutter, Zero Capsules, Zero Emojis):**
-  1. **Line 1 (Location Name):** Clean title in Inter Bold (`headlineMedium`, 20 sp). Nothing in the top-right corner to allow full breathing room.
-  2. **Line 2 (Area / Municipality):** Muted city / barangay subtitle (`bodyMedium`, Inter Regular).
-  3. **Line 3 (Passability Guidance):** Plain colored text without pill background, border, or emojis:
-     - `Passable to all vehicles` (Forest Green `#15803D`)
-     - `Passable to heavy vehicles only` (Alert Amber `#B45309`)
-     - `Impassable to all vehicles` (Signal Crimson `#B91C1C`)
-  4. **Line 4 (Mini-Map Preview):** Clean ~120 dp rounded mini-map snapshot positioned **above the water level**, stripped of all overlay chips, labels, or decorative tags.
-  5. **Line 5 (Telemetry & Bottom-Right Timestamp Footer):**
-     - **Bottom-Left:** Prominent numeric water level readout (`42.0 cm` in Inter Bold) + rate trend (`Rising`). No unicode arrow emojis.
-     - **Bottom-Right:** Relative time elapsed (`4m ago`, or `3h ago (Stale)` if stale) in clean muted typography. Zero emojis.
-- **Strict Stale Rule:** If data is stale, the bottom-right timestamp reads `3h ago (Stale)` and the passability text is desaturated to prevent false confirmation of safety.
-- **Interaction:** Tapping anywhere on the card switches immediately to the **Map** tab, focused on that station with its detail bottom sheet presented.
+### 7.3 Monitoring Screen (Material 3 Tonal Card Architecture)
+- **Tab Placement:** Second destination in bottom navigation bar (`Monitoring`), headed by uppercase `SIBACAN FLOOD NETWORK` micro-label and `Monitored Roadways`.
+- **Card Hierarchy (`surfaceContainerLow`, `22 dp` radius):**
+  1. **Station Name:** Clean title in Inter Bold (`headlineMedium`).
+  2. **Tonal Status Pill + Guidance:** M3 tonal status badge (`Safe`, `Caution`, `Not Passable`, `Stale (Unconfirmed)`, `Unavailable`) paired with passability guidance text.
+  3. **Mini-Map Preview:** Clean ~125 dp `16 dp`-rounded CARTO Voyager / Dark Matter mini-map snapshot positioned **above the telemetry strip**, stripped of overlay chips.
+  4. **Tonal Telemetry Strip (`surfaceContainerHigh`, `16 dp` radius):**
+     - **Left:** Uppercase `WATER LEVEL` micro-label above prominent tabular numeric water level readout (`32.5 cm`) + trend icon (`Stable` / `Rising`).
+     - **Right:** Uppercase `UPDATED` micro-label above relative time elapsed (`3m ago`, or `3h 25m ago (Stale)` if stale) in tabular typography.
+- **Strict Stale Rule:** Stale `Safe` readings must display the amber `Stale (Unconfirmed)` pill and verification guidance—never a confirmed green `Safe` badge.
+- **Interaction:** Tapping anywhere on the card preserves `InkWell` ripple feedback and switches immediately to the **Map** tab focused on that station.
 
 ---
 
-### 7.4 Map Station Detail Card (Floating Split Card)
+### 7.4 Map Station Detail Card (M3 `28 dp` Floating Sheet)
 The floating bottom card that appears when a marker is tapped or a search result / monitoring card is selected.
 
-**Layout (matching the Route Summary Card split-card style):**
-- **Top-Left (Telemetry & Trend):** Prominent water level (`42.0 cm`), water stage (`Normal Stage`), and trend indicator (`Rising`, `Stable`, `Receding`).
-- **Top-Right (Station & Advisory):** Station Name (Inter Bold, 16 sp) with a compact close button (`✕`), passability advisory in plain semantic color, and conditional stale notice when data is stale.
-- **Bottom Row (History CTA):** Separated by a `1 dp` hairline divider, pairs a `38 dp` semantic rounded-square icon badge and `"View Historical Readings"` + relative freshness subtitle on the left with a `46 dp` Hydro Blue circular `>` action button on the right.
+**Layout:**
+- **M3 Drag Handle:** Centered `32 × 4 dp` pill in `outlineVariant` at the top of the `28 dp` card.
+- **Top-Left (Telemetry & Trend):** `WATER LEVEL` micro-label, prominent tabular water level (`68.4 cm`), water stage (`Alert Level 1`), and trend indicator (`Rising`, `Stable`, `Receding`).
+- **Top-Right (Station & Advisory):** Station Name with a compact close button (`✕`), passability advisory in semantic color, and conditional stale notice when data is stale.
+- **Bottom CTA:** Full-width M3 filled pill button (`primary` / `onPrimary`) labeled `"View Historical Readings"` with trailing arrow.
 
 ---
 
-### 7.5 History Tab & Detail Analytics (Zero Capsules, Linear Layout)
+### 7.5 History Tab & Detail Analytics (Material 3 Tonal Cards & Segmented Controls)
 - **Tab Placement:** Third destination in bottom navigation bar (`History`).
-- **Station List Cards:**
-  - Follows the same clean linear structure as the Monitoring cards. No capsule badges, no divider lines, no emoji:
-    - **Line 1:** Station Name (Inter Bold)
-    - **Line 2:** Area / Municipality (Inter Regular, muted)
-    - **Line 3:** Passability guidance in plain colored text (same color rules as Monitoring)
-    - **Line 4 (Footer Row):** Current water level (`42.0 cm`) and 24h peak (`Peak: 58.0 cm`) on the left; relative timestamp (`4m ago` or `3h ago (Stale)`) on the right.
-  - The entire card is a single clean touch target. No buttons or chevrons inside the card.
+- **Station List Cards (`surfaceContainerLow`, `22 dp`):**
+  - Station Name (Inter Bold) → M3 tonal status pill + guidance → Footer row with current water level (`32.5 cm`), 24h peak (`Peak: 45.0 cm`), and relative timestamp (`3m ago` or `3h 25m ago (Stale)`).
 - **Detail Screen (`StationHistoryDetailScreen` → title "Analytics"):**
-  - **Linear header:** Station Name (Inter Bold) → Area/Municipality (Inter Regular, muted) → Passability guidance in plain colored text (no capsule, no border, no emoji)
-  - **Water-Level Chart Card:** `fl_chart` curve with gradient fill and dashed threshold lines. Choice chips (24h / 7d / 30d) inside the card header. Increased internal padding so content doesn't crowd the edges.
-  - **Telemetry Log Table:** Toggleable with an arrow-down indicator. Collapsed by default; tapping expands to show clean rows: depth value · plain status text · timestamp. No colored pill containers around status words. Zero emojis.
+  - **Header Card:** Station Name + `surfaceContainerHigh` 3-column stats strip (`Current`, `Peak (24h)`, `Trend Rate`).
+  - **Water-Level Chart Card:** M3 `SegmentedButton` range selector (`24h`, `7d`, `30d`) with `secondaryContainer` active highlight above `fl_chart` curve (`primary`) and dashed threshold lines.
+  - **Telemetry Log Table:** Toggleable list of timestamped readings inside a `surfaceContainerLow` card.
 
 ---
 
 ### 7.6 Settings & About
-- Accessed via the circular Settings island on the right side of the floating bottom dock.
-- Settings menu with general preferences placeholders and an About DALOY tile.
-- About screen contains structured academic research documentation in clean typography.
+- Accessed via the `secondaryContainer` circular Settings island on the right side of the floating bottom dock.
+- Includes an `APPEARANCE` **Dark Mode** `SwitchListTile` wired to `themeModeProvider` (defaulting to `ThemeMode.system`), `SYSTEM CONFIGURATION` metadata (`Map Source: CARTO Voyager / Dark Matter (OSM data)`), and an About DALOY tile.
+- About screen presents structured academic research documentation inside M3 tonal cards.
 
 ---
 
