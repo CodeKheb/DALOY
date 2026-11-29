@@ -4,6 +4,7 @@ import '../../config/app_colors.dart';
 import '../../config/app_sizes.dart';
 import '../../config/app_strings.dart';
 import '../../config/app_typography.dart';
+import 'floating_surface.dart';
 
 /// Allows temporarily re-expanding the floating dock while a route card is
 /// active on the Map screen.
@@ -29,19 +30,6 @@ class FloatingIslandDock extends StatefulWidget {
     required this.onDestinationSelected,
     required this.onSettingsTap,
   });
-
-  static const List<BoxShadow> _islandShadow = [
-    BoxShadow(
-      color: Color(0x140F172A),
-      blurRadius: 16.0,
-      offset: Offset(0, 6),
-    ),
-    BoxShadow(
-      color: Color(0x0A0F172A),
-      blurRadius: 4.0,
-      offset: Offset(0, 2),
-    ),
-  ];
 
   @override
   State<FloatingIslandDock> createState() => _FloatingIslandDockState();
@@ -75,6 +63,7 @@ class _FloatingIslandDockState extends State<FloatingIslandDock> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.daloyColors;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return Padding(
@@ -92,60 +81,54 @@ class _FloatingIslandDockState extends State<FloatingIslandDock> {
               scale: _isDockPressed ? 1.035 : 1.0,
               duration: const Duration(milliseconds: 160),
               curve: Curves.easeOutBack,
-              child: Container(
-                height: FloatingIslandDock.dockHeight,
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius:
-                      BorderRadius.circular(FloatingIslandDock.dockHeight / 2),
-                  border: Border.all(
-                    color: AppColors.cardBorder,
-                    width: AppSizes.borderWidth,
-                  ),
-                  boxShadow: FloatingIslandDock._islandShadow,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(5.0),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final itemWidth =
-                          constraints.maxWidth / _destinations.length;
-                      final clampedIndex = widget.selectedIndex
-                          .clamp(0, _destinations.length - 1);
+              child: FloatingSurface(
+                borderRadius:
+                    BorderRadius.circular(FloatingIslandDock.dockHeight / 2),
+                child: SizedBox(
+                  height: FloatingIslandDock.dockHeight,
+                  child: Padding(
+                    padding: const EdgeInsets.all(5.0),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final itemWidth =
+                            constraints.maxWidth / _destinations.length;
+                        final clampedIndex = widget.selectedIndex
+                            .clamp(0, _destinations.length - 1);
 
-                      return Stack(
-                        children: [
-                          AnimatedPositioned(
-                            duration: const Duration(milliseconds: 260),
-                            curve: Curves.easeOutCubic,
-                            left: clampedIndex * itemWidth,
-                            top: 0,
-                            bottom: 0,
-                            width: itemWidth,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: AppColors.primaryContainer,
-                                borderRadius: BorderRadius.circular(26.0),
+                        return Stack(
+                          children: [
+                            AnimatedPositioned(
+                              duration: const Duration(milliseconds: 260),
+                              curve: Curves.easeOutCubic,
+                              left: clampedIndex * itemWidth,
+                              top: 0,
+                              bottom: 0,
+                              width: itemWidth,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: c.primaryContainer,
+                                  borderRadius: BorderRadius.circular(26.0),
+                                ),
                               ),
                             ),
-                          ),
-                          Row(
-                            children: [
-                              for (int i = 0; i < _destinations.length; i++)
-                                Expanded(
-                                  child: _DockTabItem(
-                                    destination: _destinations[i],
-                                    isSelected: widget.selectedIndex == i,
-                                    onTap: () =>
-                                        widget.onDestinationSelected(i),
-                                    onPressChanged: _setDockPressed,
+                            Row(
+                              children: [
+                                for (int i = 0; i < _destinations.length; i++)
+                                  Expanded(
+                                    child: _DockTabItem(
+                                      destination: _destinations[i],
+                                      isSelected: widget.selectedIndex == i,
+                                      onTap: () =>
+                                          widget.onDestinationSelected(i),
+                                      onPressChanged: _setDockPressed,
+                                    ),
                                   ),
-                                ),
-                            ],
-                          ),
-                        ],
-                      );
-                    },
+                              ],
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),
@@ -157,16 +140,9 @@ class _FloatingIslandDockState extends State<FloatingIslandDock> {
           SizedBox(
             width: FloatingIslandDock.dockHeight,
             height: FloatingIslandDock.dockHeight,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: AppColors.cardBorder,
-                  width: AppSizes.borderWidth,
-                ),
-                boxShadow: FloatingIslandDock._islandShadow,
-              ),
+            child: FloatingSurface(
+              shape: BoxShape.circle,
+              color: c.secondaryContainer,
               child: Material(
                 type: MaterialType.transparency,
                 shape: const CircleBorder(),
@@ -175,10 +151,10 @@ class _FloatingIslandDockState extends State<FloatingIslandDock> {
                   message: AppStrings.navSettings,
                   child: InkWell(
                     onTap: widget.onSettingsTap,
-                    child: const Center(
+                    child: Center(
                       child: Icon(
                         Icons.settings_outlined,
-                        color: AppColors.textSecondary,
+                        color: c.onSecondaryContainer,
                         size: 24.0,
                       ),
                     ),
@@ -193,7 +169,7 @@ class _FloatingIslandDockState extends State<FloatingIslandDock> {
   }
 }
 
-/// Compact floating circle button shown on the right edge when the full dock
+/// Compact floating squircle button shown on the right edge when the full dock
 /// auto-collapses (e.g., while a route or station popup is active).
 class CollapsedDockButton extends StatelessWidget {
   final bool isExpanded;
@@ -207,31 +183,30 @@ class CollapsedDockButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.daloyColors;
+    const squircleShape = RoundedRectangleBorder(
+      borderRadius: AppSizes.fabBorderRadius,
+    );
+
     return SizedBox(
       width: 44.0,
       height: 44.0,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: AppColors.cardBorder,
-            width: AppSizes.borderWidth,
-          ),
-          boxShadow: FloatingIslandDock._islandShadow,
-        ),
+      child: FloatingSurface(
+        borderRadius: AppSizes.fabBorderRadius,
+        color: c.secondaryContainer,
         child: Material(
           type: MaterialType.transparency,
-          shape: const CircleBorder(),
+          shape: squircleShape,
           clipBehavior: Clip.antiAlias,
           child: Tooltip(
             message: isExpanded ? 'Hide navigation' : 'Show navigation',
             child: InkWell(
+              customBorder: squircleShape,
               onTap: onTap,
               child: Center(
                 child: Icon(
                   isExpanded ? Icons.close_rounded : Icons.apps_rounded,
-                  color: AppColors.primary,
+                  color: c.onSecondaryContainer,
                   size: 20.0,
                 ),
               ),
@@ -270,7 +245,8 @@ class _DockTabItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isSelected ? AppColors.primary : AppColors.textSecondary;
+    final c = context.daloyColors;
+    final color = isSelected ? c.onPrimaryContainer : c.onSurfaceVariant;
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -293,8 +269,8 @@ class _DockTabItem extends StatelessWidget {
               duration: const Duration(milliseconds: 200),
               curve: Curves.easeOutCubic,
               style: TextStyle(
-                fontFamily: AppTypography.sansFont,
-                fontFamilyFallback: AppTypography.sansFallbacks,
+                fontFamily: AppTypography.fontFamily,
+                fontFamilyFallback: AppTypography.fontFallbacks,
                 fontSize: 11.0,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 color: color,

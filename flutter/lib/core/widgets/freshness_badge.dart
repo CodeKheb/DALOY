@@ -26,21 +26,22 @@ class FreshnessBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.daloyColors;
     final updated = lastUpdated;
     if (updated == null) {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.cloud_off_rounded,
             size: 13.0,
-            color: AppColors.unavailable,
+            color: c.unavailable,
           ),
           const SizedBox(width: AppSizes.spaceXs),
           Text(
             AppStrings.noReadingYet,
             style: AppTypography.labelSmall.copyWith(
-              color: AppColors.unavailable,
+              color: c.unavailable,
             ),
           ),
         ],
@@ -53,12 +54,12 @@ class FreshnessBadge extends StatelessWidget {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.access_time_rounded, size: 13.0, color: AppColors.caution),
+          Icon(Icons.access_time_rounded, size: 13.0, color: c.caution),
           const SizedBox(width: AppSizes.spaceXs),
           Text(
             'Updated $timeStr (Stale)',
             style: AppTypography.labelSmall.copyWith(
-              color: AppColors.caution,
+              color: c.caution,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -72,15 +73,15 @@ class FreshnessBadge extends StatelessWidget {
         Container(
           width: 7.0,
           height: 7.0,
-          decoration: const BoxDecoration(
-            color: AppColors.fresh,
+          decoration: BoxDecoration(
+            color: c.fresh,
             shape: BoxShape.circle,
           ),
         ),
         const SizedBox(width: AppSizes.spaceXs + 2),
         Text(
           'Updated $timeStr',
-          style: AppTypography.labelSmall.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.labelSmall.copyWith(color: c.onSurfaceVariant),
         ),
       ],
     );

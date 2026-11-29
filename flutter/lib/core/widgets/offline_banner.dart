@@ -22,14 +22,17 @@ class OfflineBanner extends ConsumerWidget {
     final isOnline = ref.watch(connectivityProvider).value;
     if (isOnline != false) return const SizedBox.shrink();
 
+    final c = context.daloyColors;
+    final isDark = context.isDarkMode;
+
     final row = Row(
       mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const Icon(
+        Icon(
           Icons.cloud_off_rounded,
           size: 14.0,
-          color: AppColors.stale,
+          color: c.stale,
         ),
         const SizedBox(width: 6.0),
         Flexible(
@@ -37,7 +40,7 @@ class OfflineBanner extends ConsumerWidget {
             AppStrings.offlineShowingCachedData,
             overflow: TextOverflow.ellipsis,
             style: AppTypography.labelSmall.copyWith(
-              color: AppColors.stale,
+              color: c.stale,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -48,19 +51,23 @@ class OfflineBanner extends ConsumerWidget {
     if (compact) {
       return DecoratedBox(
         decoration: BoxDecoration(
-          color: AppColors.staleContainer,
+          color: c.staleContainer,
           borderRadius: AppSizes.pillBorderRadius,
-          border: Border.all(
-            color: AppColors.cardBorder,
-            width: AppSizes.borderWidth,
-          ),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x120F172A),
-              blurRadius: 8.0,
-              offset: Offset(0, 2),
-            ),
-          ],
+          border: isDark
+              ? Border.all(
+                  color: c.outlineVariant.withValues(alpha: 0.6),
+                  width: 1.0,
+                )
+              : null,
+          boxShadow: isDark
+              ? const []
+              : [
+                  BoxShadow(
+                    color: c.overlayShadow,
+                    blurRadius: 8.0,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 6.0),
@@ -71,7 +78,7 @@ class OfflineBanner extends ConsumerWidget {
 
     return Container(
       width: double.infinity,
-      color: AppColors.staleContainer,
+      color: c.staleContainer,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSizes.screenMargin,
         vertical: 6.0,
