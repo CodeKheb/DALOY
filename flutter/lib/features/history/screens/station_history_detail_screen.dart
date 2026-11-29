@@ -6,6 +6,7 @@ import '../../../config/app_strings.dart';
 import '../../../config/app_typography.dart';
 import '../../../core/models/monitoring_station.dart';
 import '../../../core/models/water_reading.dart';
+import '../../../core/widgets/road_condition_badge.dart';
 import '../../../data/repositories/station_repository.dart';
 import '../widgets/water_level_chart.dart';
 
@@ -19,33 +20,48 @@ class StationHistoryDetailScreen extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<StationHistoryDetailScreen> createState() => _StationHistoryDetailScreenState();
+  ConsumerState<StationHistoryDetailScreen> createState() =>
+      _StationHistoryDetailScreenState();
 }
 
-class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetailScreen> {
+class _StationHistoryDetailScreenState
+    extends ConsumerState<StationHistoryDetailScreen> {
   int _selectedRangeIndex = 0; // 0: 24h, 1: 7d, 2: 30d
   bool _isLogExpanded = false;
 
   @override
   Widget build(BuildContext context) {
+    final c = context.daloyColors;
     final stationAsync = ref.watch(stationByIdProvider(widget.stationId));
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: c.surface,
       appBar: AppBar(
         title: const Text('Analytics'),
         elevation: 0,
       ),
       body: stationAsync.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
+        loading: () => Center(
+          child: CircularProgressIndicator(color: c.primary),
         ),
         error: (err, stack) => Center(
-          child: Text('Error loading station: $err'),
+          child: Text(
+            'Error loading station: $err',
+            style: AppTypography.bodyMedium.copyWith(
+              color: c.onSurfaceVariant,
+            ),
+          ),
         ),
         data: (station) {
           if (station == null) {
-            return const Center(child: Text('Station not found'));
+            return Center(
+              child: Text(
+                'Station not found',
+                style: AppTypography.bodyMedium.copyWith(
+                  color: c.onSurfaceVariant,
+                ),
+              ),
+            );
           }
 
           final historyAsync =
@@ -53,10 +69,13 @@ class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetai
           final readings = historyAsync.value ?? const <WaterReading>[];
           // No history means no 24h peak; never substitute the current level.
           final peakLevel = readings.isNotEmpty
-              ? readings.map((r) => r.waterLevelCm).reduce((a, b) => a > b ? a : b)
+              ? readings
+                  .map((r) => r.waterLevelCm)
+                  .reduce((a, b) => a > b ? a : b)
               : null;
-          final conditionColor =
-              station.displayedCondition?.color ?? AppColors.unavailable;
+          final Color conditionColor = station.freshness.isStale
+              ? c.stale
+              : station.displayedCondition?.colorFor(c) ?? c.unavailable;
 
           return SingleChildScrollView(
             padding: const EdgeInsets.symmetric(
@@ -76,56 +95,91 @@ class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetai
                         Text(
                           station.name,
                           style: AppTypography.headlineMedium.copyWith(
-                            fontFamily: 'Inter',
                             fontWeight: FontWeight.bold,
                             fontSize: 20.0,
+                            color: c.onSurface,
                           ),
                         ),
+                        const SizedBox(height: AppSizes.spaceSm),
+                        RoadConditionBadge(
+                          condition: station.displayedCondition,
+                          freshness: station.freshness,
+                        ),
                         if (station.thresholdsOfficiallyValidated == false) ...[
-                          const SizedBox(height: AppSizes.spaceSm),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Icon(
-                                Icons.info_outline_rounded,
-                                size: 14.0,
-                                color: AppColors.textSecondary,
-                              ),
-                              const SizedBox(width: 6.0),
-                              Expanded(
-                                child: Text(
-                                  AppStrings.unvalidatedThresholdsNote,
-                                  style: AppTypography.labelSmall.copyWith(
-                                    color: AppColors.textSecondary,
+                          const SizedBox(height: AppSizes.spaceSm + 2),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10.0,
+                              vertical: 8.0,
+                            ),
+                            decoration: BoxDecoration(
+                              color: c.staleContainer,
+                              borderRadius:
+                                  BorderRadius.circular(AppSizes.radiusMd),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  Icons.info_outline_rounded,
+                                  size: 14.0,
+                                  color: c.stale,
+                                ),
+                                const SizedBox(width: 6.0),
+                                Expanded(
+                                  child: Text(
+                                    AppStrings.unvalidatedThresholdsNote,
+                                    style: AppTypography.labelSmall.copyWith(
+                                      color: c.onSurfaceVariant,
+                                      height: 1.35,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ],
                         const SizedBox(height: AppSizes.spaceLg),
-                        // Stats summary strip
+                        // Tonal 3-column stats strip (`surfaceContainerHigh`)
                         Container(
                           padding: const EdgeInsets.all(AppSizes.spaceMd),
                           decoration: BoxDecoration(
-                            color: AppColors.background,
-                            borderRadius: BorderRadius.circular(AppSizes.radiusMd),
-                            border: Border.all(color: AppColors.cardBorder),
+                            color: c.surfaceHigh,
+                            borderRadius: AppSizes.stripBorderRadius,
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
                             children: [
-                              _buildStatColumn('Current', station.formattedWaterLevel, conditionColor),
-                              Container(height: 32, width: 1, color: AppColors.cardBorder),
                               _buildStatColumn(
-                                'Peak (24h)',
+                                'CURRENT',
+                                station.formattedWaterLevel,
+                                conditionColor,
+                                c,
+                              ),
+                              Container(
+                                height: 32,
+                                width: 1,
+                                color: c.outlineVariant.withValues(alpha: 0.6),
+                              ),
+                              _buildStatColumn(
+                                'PEAK (24H)',
                                 peakLevel == null
                                     ? AppStrings.waterLevelUnavailable
                                     : '${peakLevel.toStringAsFixed(1)} cm',
-                                AppColors.notPassable,
+                                c.notPassable,
+                                c,
                               ),
-                              Container(height: 32, width: 1, color: AppColors.cardBorder),
-                              _buildStatColumn('Trend Rate', '+${station.rateOfRiseCmPerHour} cm/h', AppColors.textPrimary),
+                              Container(
+                                height: 32,
+                                width: 1,
+                                color: c.outlineVariant.withValues(alpha: 0.6),
+                              ),
+                              _buildStatColumn(
+                                'TREND RATE',
+                                '+${station.rateOfRiseCmPerHour} cm/h',
+                                c.onSurface,
+                                c,
+                              ),
                             ],
                           ),
                         ),
@@ -135,7 +189,7 @@ class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetai
                 ),
                 const SizedBox(height: AppSizes.spaceLg),
 
-                // --- Water Level Chart (with range pills inside card) ---
+                // --- Water Level Chart ---
                 WaterLevelChart(
                   station: station,
                   readings: readings,
@@ -147,7 +201,7 @@ class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetai
                 const SizedBox(height: AppSizes.spaceXl),
 
                 // --- Timestamped Historical Sensor Log (toggleable) ---
-                _buildLogToggle(station, readings),
+                _buildLogToggle(station, readings, c),
               ],
             ),
           );
@@ -156,26 +210,37 @@ class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetai
     );
   }
 
-  Widget _buildStatColumn(String label, String value, Color valueColor) {
+  Widget _buildStatColumn(
+    String label,
+    String value,
+    Color valueColor,
+    DaloyColors c,
+  ) {
     return Column(
       children: [
         Text(
           label,
-          style: AppTypography.labelSmall.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.microLabel.copyWith(color: c.textMuted),
         ),
-        const SizedBox(height: 3.0),
+        const SizedBox(height: 4.0),
         Text(
           value,
-          style: AppTypography.labelLarge.copyWith(
-            fontWeight: FontWeight.bold,
-            color: valueColor,
+          style: AppTypography.tabular(
+            AppTypography.labelLarge.copyWith(
+              fontWeight: FontWeight.bold,
+              color: valueColor,
+            ),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildLogEntry(WaterReading reading, MonitoringStation station) {
+  Widget _buildLogEntry(
+    WaterReading reading,
+    MonitoringStation station,
+    DaloyColors c,
+  ) {
     final timeStr =
         '${reading.timestamp.hour.toString().padLeft(2, '0')}:${reading.timestamp.minute.toString().padLeft(2, '0')}';
     final dangerThreshold = station.dangerThresholdCm;
@@ -188,13 +253,13 @@ class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetai
     final isCaution =
         thresholdsAvailable && reading.waterLevelCm >= cautionThreshold;
 
-    final Color statusColor = !thresholdsAvailable
-        ? AppColors.unavailable
+    final (Color statusColor, Color statusBg) = !thresholdsAvailable
+        ? (c.unavailable, c.staleContainer)
         : isDanger
-            ? AppColors.notPassable
+            ? (c.notPassable, c.notPassableContainer)
             : isCaution
-                ? AppColors.caution
-                : AppColors.safe;
+                ? (c.caution, c.cautionContainer)
+                : (c.safe, c.safeContainer);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
@@ -206,21 +271,35 @@ class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetai
               Container(
                 width: 8,
                 height: 8,
-                decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle),
+                decoration: BoxDecoration(
+                  color: statusColor,
+                  shape: BoxShape.circle,
+                ),
               ),
               const SizedBox(width: AppSizes.spaceSm),
-              Text(timeStr, style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
+              Text(
+                timeStr,
+                style: AppTypography.tabular(
+                  AppTypography.bodyMedium.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: c.onSurface,
+                  ),
+                ),
+              ),
             ],
           ),
           Text(
             '${reading.waterLevelCm.toStringAsFixed(1)} cm',
-            style: AppTypography.labelMedium.copyWith(fontSize: 13.5),
+            style: AppTypography.labelMedium.copyWith(
+              fontSize: 13.5,
+              color: c.onSurface,
+            ),
           ),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
+            padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 4.0),
             decoration: BoxDecoration(
-              color: statusColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(6.0),
+              color: statusBg,
+              borderRadius: AppSizes.pillBorderRadius,
             ),
             child: Text(
               !thresholdsAvailable
@@ -230,7 +309,7 @@ class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetai
                       : isCaution
                           ? 'Caution'
                           : 'Safe',
-              style: TextStyle(
+              style: AppTypography.labelSmall.copyWith(
                 fontSize: 11.0,
                 fontWeight: FontWeight.bold,
                 color: statusColor,
@@ -242,16 +321,20 @@ class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetai
     );
   }
 
-  // --- Toggleable Log Entries ---
-  Widget _buildLogToggle(MonitoringStation station, List<WaterReading> readings) {
+  Widget _buildLogToggle(
+    MonitoringStation station,
+    List<WaterReading> readings,
+    DaloyColors c,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         InkWell(
           onTap: () => setState(() => _isLogExpanded = !_isLogExpanded),
+          borderRadius: BorderRadius.circular(AppSizes.radiusMd),
           child: Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: AppSizes.screenMargin,
+              horizontal: AppSizes.spaceXs,
               vertical: AppSizes.spaceSm,
             ),
             child: Row(
@@ -259,14 +342,14 @@ class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetai
               children: [
                 Text(
                   'Log Entries',
-                  style: AppTypography.titleMedium,
+                  style: AppTypography.titleMedium.copyWith(color: c.onSurface),
                 ),
                 Icon(
                   _isLogExpanded
                       ? Icons.keyboard_arrow_up_rounded
                       : Icons.keyboard_arrow_down_rounded,
-                  size: 18.0,
-                  color: AppColors.textSecondary,
+                  size: 20.0,
+                  color: c.onSurfaceVariant,
                 ),
               ],
             ),
@@ -275,8 +358,7 @@ class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetai
         if (_isLogExpanded)
           Padding(
             padding: const EdgeInsets.only(
-              left: AppSizes.screenMargin,
-              right: AppSizes.screenMargin,
+              top: AppSizes.spaceSm,
               bottom: AppSizes.spaceXl,
             ),
             child: Card(
@@ -286,7 +368,7 @@ class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetai
                       child: Text(
                         AppStrings.noReadingsYet,
                         style: AppTypography.bodyMedium.copyWith(
-                          color: AppColors.textSecondary,
+                          color: c.onSurfaceVariant,
                         ),
                       ),
                     )
@@ -298,7 +380,7 @@ class _StationHistoryDetailScreenState extends ConsumerState<StationHistoryDetai
                           const Divider(height: 1),
                       itemBuilder: (context, idx) {
                         final reading = readings[readings.length - 1 - idx];
-                        return _buildLogEntry(reading, station);
+                        return _buildLogEntry(reading, station, c);
                       },
                     ),
             ),

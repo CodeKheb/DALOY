@@ -5,9 +5,7 @@ import '../../config/app_sizes.dart';
 import '../../config/app_strings.dart';
 import '../../config/app_typography.dart';
 
-/// Top App Bar for DALOY adhering to Option 1:
-/// - Left: [Placeholder Logo Mark] + "DALOY" title
-/// - Right: Settings Action Icon (navigates to Settings & About)
+/// Top App Bar for DALOY adhering to Material 3 tonal surface tokens.
 class DaloyAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool showSettings;
   final Widget? leading;
@@ -23,6 +21,8 @@ class DaloyAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.daloyColors;
+
     return AppBar(
       automaticallyImplyLeading: false,
       leading: leading,
@@ -30,37 +30,22 @@ class DaloyAppBar extends StatelessWidget implements PreferredSizeWidget {
       title: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // --- Logo Icon Badge Placeholder ---
-          // Designed to easily be swapped for SVG / PNG asset in assets/
           Container(
             width: 34.0,
             height: 34.0,
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [AppColors.primary, AppColors.primaryDark],
-              ),
-              borderRadius: BorderRadius.circular(9.0),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x220277BD),
-                  blurRadius: 6.0,
-                  offset: Offset(0, 2),
-                ),
-              ],
+              color: c.primaryContainer,
+              borderRadius: BorderRadius.circular(10.0),
             ),
-            child: const Center(
+            child: Center(
               child: Icon(
                 Icons.water_drop_rounded,
-                color: Colors.white,
+                color: c.onPrimaryContainer,
                 size: 20.0,
               ),
             ),
           ),
           const SizedBox(width: AppSizes.spaceSm + 2),
-
-          // --- Brand Title ---
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
@@ -70,14 +55,14 @@ class DaloyAppBar extends StatelessWidget implements PreferredSizeWidget {
                 style: AppTypography.titleLarge.copyWith(
                   fontWeight: FontWeight.bold,
                   letterSpacing: 0.5,
-                  color: AppColors.primaryDark,
+                  color: c.onSurface,
                 ),
               ),
               Text(
                 'Flood & Road Advisory',
                 style: AppTypography.labelSmall.copyWith(
                   fontSize: 10.0,
-                  color: AppColors.textSecondary,
+                  color: c.onSurfaceVariant,
                   letterSpacing: 0.1,
                 ),
               ),
@@ -90,9 +75,9 @@ class DaloyAppBar extends StatelessWidget implements PreferredSizeWidget {
           Padding(
             padding: const EdgeInsets.only(right: AppSizes.screenMargin - 8.0),
             child: IconButton(
-              icon: const Icon(
+              icon: Icon(
                 Icons.settings_outlined,
-                color: AppColors.textSecondary,
+                color: c.onSurfaceVariant,
                 size: 23.0,
               ),
               tooltip: AppStrings.navSettings,
@@ -103,7 +88,7 @@ class DaloyAppBar extends StatelessWidget implements PreferredSizeWidget {
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(1.0),
         child: Container(
-          color: AppColors.cardBorder,
+          color: c.outlineVariant.withValues(alpha: 0.6),
           height: 1.0,
         ),
       ),

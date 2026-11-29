@@ -66,4 +66,17 @@ class Env {
   }
 
   static bool get useMock => _value('USE_MOCK').toLowerCase() == 'true';
+
+  static String? get cartoApiKey => optional('CARTO_API_KEY');
+
+  /// CARTO Voyager (light) / Dark Matter (dark) raster tile URL.
+  ///
+  /// Appends `?key=...` when `CARTO_API_KEY` is configured in `.env`.
+  static String cartoTileUrl({required bool isDark}) {
+    final base = isDark
+        ? 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'
+        : 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png';
+    final key = cartoApiKey;
+    return key == null ? base : '$base?key=${Uri.encodeQueryComponent(key)}';
+  }
 }

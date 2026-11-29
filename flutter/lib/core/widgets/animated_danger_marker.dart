@@ -3,7 +3,7 @@ import '../../config/app_colors.dart';
 import '../models/road_condition.dart';
 
 /// Renders map markers:
-/// - Safe: Static solid green marker with water icon
+/// - Safe: Static solid marker with check icon
 /// - Caution & Not Passable: 1.8s expanding and fading radar pulse halo (1.0x → 2.5x, opacity 0.6 → 0.0)
 class AnimatedDangerMarker extends StatefulWidget {
   /// `null` renders a neutral unavailable marker with no pulse.
@@ -71,10 +71,11 @@ class _AnimatedDangerMarkerState extends State<AnimatedDangerMarker>
 
   @override
   Widget build(BuildContext context) {
+    final c = context.daloyColors;
+    final isDark = context.isDarkMode;
     final condition = widget.condition;
-    final Color markerColor = condition?.color ?? AppColors.unavailable;
-    final IconData markerIcon =
-        condition?.icon ?? Icons.cloud_off_rounded;
+    final Color markerColor = condition?.colorFor(c) ?? c.unavailable;
+    final IconData markerIcon = condition?.icon ?? Icons.cloud_off_rounded;
     final bool isDangerous = _isDangerous(condition);
 
     return GestureDetector(
@@ -99,7 +100,9 @@ class _AnimatedDangerMarkerState extends State<AnimatedDangerMarker>
                         height: 28.0,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: markerColor.withValues(alpha: _opacityAnimation.value),
+                          color: markerColor.withValues(
+                            alpha: _opacityAnimation.value,
+                          ),
                         ),
                       ),
                     );
@@ -114,21 +117,23 @@ class _AnimatedDangerMarkerState extends State<AnimatedDangerMarker>
                   color: markerColor,
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: Colors.white,
+                    color: c.mapCasing,
                     width: 2.5,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: markerColor.withValues(alpha: 0.4),
-                      blurRadius: 8.0,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
+                  boxShadow: isDark
+                      ? const []
+                      : [
+                          BoxShadow(
+                            color: markerColor.withValues(alpha: 0.4),
+                            blurRadius: 8.0,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
                 ),
                 child: Center(
                   child: Icon(
                     markerIcon,
-                    color: Colors.white,
+                    color: c.mapCasing,
                     size: widget.isSelected ? 20.0 : 16.0,
                   ),
                 ),

@@ -6,7 +6,8 @@ import '../../../config/app_typography.dart';
 import '../../../core/models/monitoring_station.dart';
 import '../../../core/models/water_reading.dart';
 
-/// Interactive FlChart line chart for water level trend history.
+/// Interactive FlChart line chart for water level trend history with an M3
+/// segmented time-range selector (`24h / 7d / 30d`).
 class WaterLevelChart extends StatelessWidget {
   final MonitoringStation station;
   final List<WaterReading> readings;
@@ -21,22 +22,31 @@ class WaterLevelChart extends StatelessWidget {
     required this.onRangeChanged,
   });
 
+  static const List<String> _ranges = ['24h', '7d', '30d'];
+
   @override
   Widget build(BuildContext context) {
+    final c = context.daloyColors;
+
     if (readings.isEmpty) {
       return Container(
         height: 200,
         alignment: Alignment.center,
-        child: const Text('No historical telemetry available.'),
+        child: Text(
+          'No historical telemetry available.',
+          style: AppTypography.bodyMedium.copyWith(
+            color: c.onSurfaceVariant,
+          ),
+        ),
       );
     }
 
-    // Convert readings to FlSpot points (index as x, waterLevelCm as y)
     final spots = readings.asMap().entries.map((e) {
       return FlSpot(e.key.toDouble(), e.value.waterLevelCm);
     }).toList();
 
-    final maxRecorded = readings.map((r) => r.waterLevelCm).reduce((a, b) => a > b ? a : b);
+    final maxRecorded =
+        readings.map((r) => r.waterLevelCm).reduce((a, b) => a > b ? a : b);
     final dangerThreshold = station.dangerThresholdCm;
     final cautionThreshold = station.cautionThresholdCm;
     final referenceMax =
@@ -52,65 +62,76 @@ class WaterLevelChart extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // --- Time-Range Selector Pills (inside chart card) ---
-            Row(
-              children: List.generate(_ranges.length, (index) {
-                final isSelected = selectedRange == index;
-                return Padding(
-                  padding: const EdgeInsets.only(right: AppSizes.spaceSm),
-                  child: ChoiceChip(
-                    label: Text(_ranges[index]),
-                    selected: isSelected,
-                    selectedColor: AppColors.primary,
-                    backgroundColor: AppColors.surface,
-                    labelStyle: TextStyle(
-                      color: isSelected ? Colors.white : AppColors.textPrimary,
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                      fontSize: 12.5,
+            // --- M3 Segmented Time-Range Selector ---
+            Align(
+              alignment: Alignment.centerLeft,
+              child: SegmentedButton<int>(
+                segments: [
+                  for (int i = 0; i < _ranges.length; i++)
+                    ButtonSegment<int>(
+                      value: i,
+                      label: Text(_ranges[i]),
                     ),
-                    side: BorderSide(
-                      color: isSelected ? AppColors.primary : AppColors.cardBorder,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppSizes.radiusPill),
-                    ),
-                    onSelected: (selected) {
-                      if (selected) {
-                        onRangeChanged(index);
-                      }
-                    },
-                  ),
-                );
-              }),
+                ],
+                selected: {selectedRange},
+                showSelectedIcon: false,
+                onSelectionChanged: (selected) {
+                  if (selected.isNotEmpty) {
+                    onRangeChanged(selected.first);
+                  }
+                },
+              ),
             ),
             const SizedBox(height: AppSizes.spaceMd),
             // --- Chart ---
             SizedBox(
-              height: 160,
+              height: 170,
               child: LineChart(
                 LineChartData(
+                  lineTouchData: LineTouchData(
+                    touchTooltipData: LineTouchTooltipData(
+                      getTooltipColor: (_) => c.surfaceHighest,
+                      getTooltipItems: (touchedSpots) {
+                        return touchedSpots.map((spot) {
+                          return LineTooltipItem(
+                            '${spot.y.toStringAsFixed(1)} cm',
+                            AppTypography.labelMedium.copyWith(
+                              color: c.onSurface,
+                            ),
+                          );
+                        }).toList();
+                      },
+                    ),
+                  ),
                   gridData: FlGridData(
                     show: true,
                     drawVerticalLine: false,
                     horizontalInterval: 20,
                     getDrawingHorizontalLine: (value) => FlLine(
-                      color: AppColors.cardBorder,
+                      color: c.outlineVariant.withValues(alpha: 0.5),
                       strokeWidth: 1,
                     ),
                   ),
                   titlesData: FlTitlesData(
                     show: true,
-                    topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                    rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    topTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    rightTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
                     leftTitles: AxisTitles(
                       sideTitles: SideTitles(
                         showTitles: true,
-                        reservedSize: 42,
+                        reservedSize: 44,
                         interval: 20,
                         getTitlesWidget: (value, meta) {
                           return Text(
                             '${value.toInt()} cm',
-                            style: AppTypography.labelSmall.copyWith(fontSize: 10),
+                            style: AppTypography.labelSmall.copyWith(
+                              fontSize: 10,
+                              color: c.onSurfaceVariant,
+                            ),
                           );
                         },
                       ),
@@ -128,7 +149,10 @@ class WaterLevelChart extends StatelessWidget {
                               padding: const EdgeInsets.only(top: 6.0),
                               child: Text(
                                 '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}',
-                                style: AppTypography.labelSmall.copyWith(fontSize: 10),
+                                style: AppTypography.labelSmall.copyWith(
+                                  fontSize: 10,
+                                  color: c.onSurfaceVariant,
+                                ),
                               ),
                             );
                           }
@@ -148,7 +172,7 @@ class WaterLevelChart extends StatelessWidget {
                       if (cautionThreshold != null)
                         HorizontalLine(
                           y: cautionThreshold,
-                          color: AppColors.caution.withValues(alpha: 0.7),
+                          color: c.caution.withValues(alpha: 0.7),
                           strokeWidth: 1.5,
                           dashArray: [6, 4],
                           label: HorizontalLineLabel(
@@ -156,7 +180,7 @@ class WaterLevelChart extends StatelessWidget {
                             alignment: Alignment.topRight,
                             padding: const EdgeInsets.only(right: 6, bottom: 2),
                             style: AppTypography.labelSmall.copyWith(
-                              color: AppColors.caution,
+                              color: c.caution,
                               fontWeight: FontWeight.bold,
                               fontSize: 9.5,
                             ),
@@ -167,7 +191,7 @@ class WaterLevelChart extends StatelessWidget {
                       if (dangerThreshold != null)
                         HorizontalLine(
                           y: dangerThreshold,
-                          color: AppColors.notPassable.withValues(alpha: 0.7),
+                          color: c.notPassable.withValues(alpha: 0.7),
                           strokeWidth: 1.5,
                           dashArray: [6, 4],
                           label: HorizontalLineLabel(
@@ -175,7 +199,7 @@ class WaterLevelChart extends StatelessWidget {
                             alignment: Alignment.topRight,
                             padding: const EdgeInsets.only(right: 6, bottom: 2),
                             style: AppTypography.labelSmall.copyWith(
-                              color: AppColors.notPassable,
+                              color: c.notPassable,
                               fontWeight: FontWeight.bold,
                               fontSize: 9.5,
                             ),
@@ -190,7 +214,7 @@ class WaterLevelChart extends StatelessWidget {
                       spots: spots,
                       isCurved: true,
                       curveSmoothness: 0.35,
-                      color: AppColors.primary,
+                      color: c.primary,
                       barWidth: 3.0,
                       isStrokeCapRound: true,
                       dotData: const FlDotData(show: false),
@@ -200,8 +224,8 @@ class WaterLevelChart extends StatelessWidget {
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            AppColors.primary.withValues(alpha: 0.3),
-                            AppColors.primary.withValues(alpha: 0.02),
+                            c.primary.withValues(alpha: 0.3),
+                            c.primary.withValues(alpha: 0.02),
                           ],
                         ),
                       ),
@@ -215,6 +239,4 @@ class WaterLevelChart extends StatelessWidget {
       ),
     );
   }
-
-  static const List<String> _ranges = ['24h', '7d', '30d'];
 }
