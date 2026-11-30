@@ -91,7 +91,7 @@ class DaloyColors extends ThemeExtension<DaloyColors> {
     staleContainer: Color(0xFFEFECE6),
     unavailable: Color(0xFF6D767D),
     fresh: Color(0xFF006A60),
-    cardShadow: Color(0x0F001E30),
+    cardShadow: Color(0x29001E30),
     overlayShadow: Color(0x1F001E30),
     mapCasing: Color(0xFFFFFFFF),
     mapMutedRoad: Color(0xFF64748B),

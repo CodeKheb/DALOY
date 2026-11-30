@@ -39,7 +39,7 @@ class AppSizes {
       BorderRadius.vertical(top: Radius.circular(radiusSheet));
 
   // --- Elevation & Borders ---
-  static const double cardElevation = 1.0;
+  static const double cardElevation = 3.0;
   static const double borderWidth = 1.0;
 
   // --- Icon Sizes ---
