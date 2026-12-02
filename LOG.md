@@ -37,7 +37,7 @@ WHAT TO WRITE AND WHAT TO LEAVE OUT
 DALOY — Development Progress Log
 
 Project: Development of a Sensor-Based Flood Monitoring App and Road Passability Advisory System
-Coverage: November 18–30, 2026
+Coverage: November 18–December 2, 2026
 
 
 November 18, 2026
@@ -98,3 +98,8 @@ The interface was overhauled around Material 3, beginning with light and dark th
 November 30, 2026
 
 Card shadow opacity and elevation were adjusted to give the interface better visual depth.
+
+
+December 2, 2026
+
+Offline basemap support was built for the Flutter application by bundling tiered Balanga and Sibacan map tiles, introducing a hybrid bundled-and-cached tile provider, and mounting the map in parallel with sensor synchronization so startup stays responsive. Tests were added to verify bundled tile bounds, hybrid provider behavior, and map startup. Horizontal layout overflows on narrow Android screens were also resolved across the monitoring station card, history cards, analytics statistics strip, map station sheet, search summary, about page, and status badges, backed by a narrow-screen widget test suite to guard against future layout regressions.
