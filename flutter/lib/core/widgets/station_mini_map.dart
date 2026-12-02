@@ -6,6 +6,7 @@ import '../../config/app_sizes.dart';
 import '../../config/app_strings.dart';
 import '../../config/app_typography.dart';
 import '../../config/env.dart';
+import '../../features/map/data/hybrid_basemap_tile_provider.dart';
 import '../models/monitoring_station.dart';
 
 /// Lightweight, touch-disabled CARTO Voyager / Dark Matter preview widget for Station Cards.
@@ -84,6 +85,9 @@ class StationMiniMap extends StatelessWidget {
                   TileLayer(
                     urlTemplate: Env.cartoTileUrl(isDark: isDark),
                     userAgentPackageName: 'com.daloy.floodmonitoring',
+                    tileProvider: HybridBasemapTileProvider(isDark: isDark),
+                    tileDisplay: const TileDisplay.instantaneous(),
+                    evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
                   ),
                   MarkerLayer(
                     markers: [
