@@ -142,43 +142,51 @@ class _StationHistoryDetailScreenState
                         const SizedBox(height: AppSizes.spaceLg),
                         // Tonal 3-column stats strip (`surfaceContainerHigh`)
                         Container(
-                          padding: const EdgeInsets.all(AppSizes.spaceMd),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSizes.spaceSm,
+                            vertical: AppSizes.spaceMd,
+                          ),
                           decoration: BoxDecoration(
                             color: c.surfaceHigh,
                             borderRadius: AppSizes.stripBorderRadius,
                           ),
                           child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceAround,
                             children: [
-                              _buildStatColumn(
-                                'CURRENT',
-                                station.formattedWaterLevel,
-                                conditionColor,
-                                c,
+                              Expanded(
+                                child: _buildStatColumn(
+                                  'CURRENT',
+                                  station.formattedWaterLevel,
+                                  conditionColor,
+                                  c,
+                                ),
                               ),
                               Container(
                                 height: 32,
                                 width: 1,
                                 color: c.outlineVariant.withValues(alpha: 0.6),
                               ),
-                              _buildStatColumn(
-                                'PEAK (24H)',
-                                peakLevel == null
-                                    ? AppStrings.waterLevelUnavailable
-                                    : '${peakLevel.toStringAsFixed(1)} cm',
-                                c.notPassable,
-                                c,
+                              Expanded(
+                                child: _buildStatColumn(
+                                  'PEAK (24H)',
+                                  peakLevel == null
+                                      ? AppStrings.waterLevelUnavailable
+                                      : '${peakLevel.toStringAsFixed(1)} cm',
+                                  c.notPassable,
+                                  c,
+                                ),
                               ),
                               Container(
                                 height: 32,
                                 width: 1,
                                 color: c.outlineVariant.withValues(alpha: 0.6),
                               ),
-                              _buildStatColumn(
-                                'TREND RATE',
-                                '+${station.rateOfRiseCmPerHour} cm/h',
-                                c.onSurface,
-                                c,
+                              Expanded(
+                                child: _buildStatColumn(
+                                  'TREND RATE',
+                                  '+${station.rateOfRiseCmPerHour} cm/h',
+                                  c.onSurface,
+                                  c,
+                                ),
                               ),
                             ],
                           ),
@@ -216,23 +224,34 @@ class _StationHistoryDetailScreenState
     Color valueColor,
     DaloyColors c,
   ) {
-    return Column(
-      children: [
-        Text(
-          label,
-          style: AppTypography.microLabel.copyWith(color: c.textMuted),
-        ),
-        const SizedBox(height: 4.0),
-        Text(
-          value,
-          style: AppTypography.tabular(
-            AppTypography.labelLarge.copyWith(
-              fontWeight: FontWeight.bold,
-              color: valueColor,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4.0),
+      child: Column(
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: AppTypography.microLabel.copyWith(color: c.textMuted),
             ),
           ),
-        ),
-      ],
+          const SizedBox(height: 4.0),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: AppTypography.tabular(
+                AppTypography.labelLarge.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: valueColor,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -267,6 +286,7 @@ class _StationHistoryDetailScreenState
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
               Container(
                 width: 8,
@@ -288,31 +308,44 @@ class _StationHistoryDetailScreenState
               ),
             ],
           ),
-          Text(
-            '${reading.waterLevelCm.toStringAsFixed(1)} cm',
-            style: AppTypography.labelMedium.copyWith(
-              fontSize: 13.5,
-              color: c.onSurface,
+          const SizedBox(width: AppSizes.spaceSm),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '${reading.waterLevelCm.toStringAsFixed(1)} cm',
+                maxLines: 1,
+                style: AppTypography.labelMedium.copyWith(
+                  fontSize: 13.5,
+                  color: c.onSurface,
+                ),
+              ),
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 4.0),
-            decoration: BoxDecoration(
-              color: statusBg,
-              borderRadius: AppSizes.pillBorderRadius,
-            ),
-            child: Text(
-              !thresholdsAvailable
-                  ? AppStrings.freshnessUnavailable
-                  : isDanger
-                      ? 'Not Passable'
-                      : isCaution
-                          ? 'Caution'
-                          : 'Safe',
-              style: AppTypography.labelSmall.copyWith(
-                fontSize: 11.0,
-                fontWeight: FontWeight.bold,
-                color: statusColor,
+          const SizedBox(width: AppSizes.spaceSm),
+          Flexible(
+            child: Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 10.0, vertical: 4.0),
+              decoration: BoxDecoration(
+                color: statusBg,
+                borderRadius: AppSizes.pillBorderRadius,
+              ),
+              child: Text(
+                !thresholdsAvailable
+                    ? AppStrings.freshnessUnavailable
+                    : isDanger
+                        ? 'Not Passable'
+                        : isCaution
+                            ? 'Caution'
+                            : 'Safe',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.labelSmall.copyWith(
+                  fontSize: 11.0,
+                  fontWeight: FontWeight.bold,
+                  color: statusColor,
+                ),
               ),
             ),
           ),

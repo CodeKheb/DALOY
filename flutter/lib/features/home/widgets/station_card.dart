@@ -72,6 +72,7 @@ class StationCard extends StatelessWidget {
     if (lastUpdated == null) {
       return Text(
         AppStrings.noReadingYet,
+        textAlign: TextAlign.end,
         style: AppTypography.labelSmall.copyWith(
           color: c.unavailable,
           fontSize: 11.5,
@@ -97,6 +98,7 @@ class StationCard extends StatelessWidget {
 
     return Text(
       timeStr,
+      textAlign: TextAlign.end,
       style: AppTypography.labelSmall.copyWith(
         color: isStale ? c.caution : c.onSurfaceVariant,
         fontSize: 11.5,
@@ -154,71 +156,91 @@ class StationCard extends StatelessWidget {
                   color: c.surfaceHigh,
                   borderRadius: AppSizes.stripBorderRadius,
                 ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    // Left: Water Level + Trend
-                    Column(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    return Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'WATER LEVEL',
-                          style: AppTypography.microLabel.copyWith(
-                            color: c.textMuted,
-                          ),
-                        ),
-                        const SizedBox(height: 2.0),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: [
-                            Text(
-                              station.formattedWaterLevel,
-                              style: AppTypography.telemetryLarge.copyWith(
-                                fontSize: 24.0,
-                                color: c.onSurface,
+                        // Left: Water Level + Trend (wraps cleanly on narrow screens)
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'WATER LEVEL',
+                                style: AppTypography.microLabel.copyWith(
+                                  color: c.textMuted,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: AppSizes.spaceSm),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  _trendIcon(station.trend),
-                                  size: 16.0,
-                                  color: _trendColor(station.trend, c),
-                                ),
-                                const SizedBox(width: 3.0),
-                                Text(
-                                  station.trend,
-                                  style: AppTypography.labelMedium.copyWith(
-                                    color: _trendColor(station.trend, c),
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 12.0,
+                              const SizedBox(height: 2.0),
+                              Wrap(
+                                spacing: AppSizes.spaceSm,
+                                runSpacing: 4.0,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      station.formattedWaterLevel,
+                                      style:
+                                          AppTypography.telemetryLarge.copyWith(
+                                        fontSize: 24.0,
+                                        color: c.onSurface,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    // Right: Updated Timestamp
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          'UPDATED',
-                          style: AppTypography.microLabel.copyWith(
-                            color: c.textMuted,
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        _trendIcon(station.trend),
+                                        size: 16.0,
+                                        color: _trendColor(station.trend, c),
+                                      ),
+                                      const SizedBox(width: 3.0),
+                                      Flexible(
+                                        child: Text(
+                                          station.trend,
+                                          style:
+                                              AppTypography.labelMedium.copyWith(
+                                            color:
+                                                _trendColor(station.trend, c),
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 12.0,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 4.0),
-                        _buildTimestamp(c),
+                        const SizedBox(width: AppSizes.spaceSm),
+                        // Right: Updated Timestamp (uses natural width, capped dynamically)
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: constraints.maxWidth * 0.45,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                'UPDATED',
+                                style: AppTypography.microLabel.copyWith(
+                                  color: c.textMuted,
+                                ),
+                              ),
+                              const SizedBox(height: 4.0),
+                              _buildTimestamp(c),
+                            ],
+                          ),
+                        ),
                       ],
-                    ),
-                  ],
+                    );
+                  },
                 ),
               ),
             ],

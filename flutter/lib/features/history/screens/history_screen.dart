@@ -149,38 +149,64 @@ class HistoryScreen extends ConsumerWidget {
                                     ),
                                   ),
                                   const SizedBox(height: AppSizes.spaceMd),
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    crossAxisAlignment: CrossAxisAlignment.end,
-                                    children: [
-                                      Column(
+                                  LayoutBuilder(
+                                    builder: (context, constraints) {
+                                      return Row(
                                         crossAxisAlignment:
-                                            CrossAxisAlignment.start,
+                                            CrossAxisAlignment.end,
                                         children: [
-                                          Text(
-                                            station.formattedWaterLevel,
-                                            style: AppTypography.telemetryLarge
-                                                .copyWith(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 24.0,
-                                              color: c.onSurface,
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                FittedBox(
+                                                  fit: BoxFit.scaleDown,
+                                                  alignment:
+                                                      Alignment.centerLeft,
+                                                  child: Text(
+                                                    station.formattedWaterLevel,
+                                                    style: AppTypography
+                                                        .telemetryLarge
+                                                        .copyWith(
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      fontSize: 24.0,
+                                                      color: c.onSurface,
+                                                    ),
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 2.0),
+                                                Text(
+                                                  peakLevel == null
+                                                      ? 'Peak: ${AppStrings.waterLevelUnavailable}'
+                                                      : 'Peak: ${peakLevel.toStringAsFixed(1)} cm',
+                                                  style: AppTypography
+                                                      .labelSmall
+                                                      .copyWith(
+                                                    color: c.onSurfaceVariant,
+                                                  ),
+                                                ),
+                                              ],
                                             ),
                                           ),
-                                          const SizedBox(height: 2.0),
-                                          Text(
-                                            peakLevel == null
-                                                ? 'Peak: ${AppStrings.waterLevelUnavailable}'
-                                                : 'Peak: ${peakLevel.toStringAsFixed(1)} cm',
-                                            style: AppTypography.labelSmall
-                                                .copyWith(
-                                              color: c.onSurfaceVariant,
+                                          const SizedBox(
+                                            width: AppSizes.spaceSm,
+                                          ),
+                                          ConstrainedBox(
+                                            constraints: BoxConstraints(
+                                              maxWidth:
+                                                  constraints.maxWidth * 0.45,
+                                            ),
+                                            child: _buildTimestamp(
+                                              station,
+                                              isStale,
+                                              c,
                                             ),
                                           ),
                                         ],
-                                      ),
-                                      _buildTimestamp(station, isStale, c),
-                                    ],
+                                      );
+                                    },
                                   ),
                                 ],
                               ),
@@ -208,6 +234,7 @@ class HistoryScreen extends ConsumerWidget {
     if (lastUpdated == null) {
       return Text(
         AppStrings.noReadingYet,
+        textAlign: TextAlign.end,
         style: AppTypography.labelSmall.copyWith(
           color: c.unavailable,
           fontSize: 11.5,
@@ -234,6 +261,7 @@ class HistoryScreen extends ConsumerWidget {
 
     return Text(
       timeStr,
+      textAlign: TextAlign.end,
       style: AppTypography.labelSmall.copyWith(
         color: isStale ? c.caution : c.onSurfaceVariant,
         fontSize: 11.5,
