@@ -386,12 +386,16 @@ class _SummaryDotItem extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AppSizes.spaceXs + 2),
-        Text(
-          '$count $label',
-          style: AppTypography.tabular(
-            AppTypography.labelLarge.copyWith(
-              color: c.onSurface,
-              fontWeight: FontWeight.w600,
+        Flexible(
+          child: Text(
+            '$count $label',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.tabular(
+              AppTypography.labelLarge.copyWith(
+                color: c.onSurface,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ),

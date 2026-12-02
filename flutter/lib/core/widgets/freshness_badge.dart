@@ -38,10 +38,14 @@ class FreshnessBadge extends StatelessWidget {
             color: c.unavailable,
           ),
           const SizedBox(width: AppSizes.spaceXs),
-          Text(
-            AppStrings.noReadingYet,
-            style: AppTypography.labelSmall.copyWith(
-              color: c.unavailable,
+          Flexible(
+            child: Text(
+              AppStrings.noReadingYet,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.labelSmall.copyWith(
+                color: c.unavailable,
+              ),
             ),
           ),
         ],
@@ -56,11 +60,15 @@ class FreshnessBadge extends StatelessWidget {
         children: [
           Icon(Icons.access_time_rounded, size: 13.0, color: c.caution),
           const SizedBox(width: AppSizes.spaceXs),
-          Text(
-            'Updated $timeStr (Stale)',
-            style: AppTypography.labelSmall.copyWith(
-              color: c.caution,
-              fontWeight: FontWeight.w600,
+          Flexible(
+            child: Text(
+              'Updated $timeStr (Stale)',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.labelSmall.copyWith(
+                color: c.caution,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -79,9 +87,13 @@ class FreshnessBadge extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AppSizes.spaceXs + 2),
-        Text(
-          'Updated $timeStr',
-          style: AppTypography.labelSmall.copyWith(color: c.onSurfaceVariant),
+        Flexible(
+          child: Text(
+            'Updated $timeStr',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.labelSmall.copyWith(color: c.onSurfaceVariant),
+          ),
         ),
       ],
     );

@@ -228,10 +228,14 @@ class StationBottomSheet extends ConsumerWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
-                      AppStrings.actionViewHistory,
-                      style: AppTypography.labelLarge.copyWith(
-                        color: c.onPrimary,
+                    Flexible(
+                      child: Text(
+                        AppStrings.actionViewHistory,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.labelLarge.copyWith(
+                          color: c.onPrimary,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 6.0),
