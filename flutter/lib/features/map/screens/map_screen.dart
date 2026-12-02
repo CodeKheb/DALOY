@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -17,6 +18,7 @@ import '../../../core/models/route_result.dart';
 import '../../../core/widgets/animated_danger_marker.dart';
 import '../../../core/widgets/floating_surface.dart';
 import '../../../data/repositories/station_repository.dart';
+import '../data/hybrid_basemap_tile_provider.dart';
 import '../providers/route_controller.dart';
 import '../widgets/route_summary_card.dart';
 import '../widgets/station_bottom_sheet.dart';
@@ -37,11 +39,12 @@ class _MapScreenState extends ConsumerState<MapScreen>
     with TickerProviderStateMixin {
   final MapController _mapController = MapController();
   static const LatLng _sibacanCenter = LatLng(14.6910, 120.5465);
-  static const double _defaultZoom = 15.0;
+  static const double _defaultZoom = 15.5;
   static const double _focusedZoom = 17.0;
 
   String? _lastSelectedStationId;
   bool _isMapReady = false;
+  bool _hasPerformedInitialOverviewFit = false;
   bool _skipNextRecenterOnDeselect = false;
   List<LatLng> _sibacanPolygon = [];
   List<List<LatLng>> _roadPolylines = [];
@@ -50,6 +53,10 @@ class _MapScreenState extends ConsumerState<MapScreen>
   List<List<LatLng>> _privateRoadPolylines = [];
   late final AnimationController _dashAnimationController;
   AnimationController? _cameraAnimationController;
+  final StreamController<void> _tileResetController =
+      StreamController<void>.broadcast();
+  HybridBasemapTileProvider? _tileProvider;
+  bool? _tileProviderIsDark;
 
   @override
   void initState() {
@@ -67,7 +74,19 @@ class _MapScreenState extends ConsumerState<MapScreen>
     _cameraAnimationController?.dispose();
     _cameraAnimationController = null;
     _dashAnimationController.dispose();
+    _tileResetController.close();
+    _tileProvider?.dispose();
+    _tileProvider = null;
     super.dispose();
+  }
+
+  HybridBasemapTileProvider _ensureTileProvider(bool isDark) {
+    if (_tileProvider == null || _tileProviderIsDark != isDark) {
+      _tileProvider?.dispose();
+      _tileProvider = HybridBasemapTileProvider(isDark: isDark);
+      _tileProviderIsDark = isDark;
+    }
+    return _tileProvider!;
   }
 
   /// Loads road geometry from the bundled GeoJSON asset.
@@ -355,7 +374,12 @@ class _MapScreenState extends ConsumerState<MapScreen>
   }
 
   void _scheduleOverviewFit() {
-    if (!_isMapReady || _sibacanPolygon.isEmpty || _roadPolylines.isEmpty) return;
+    if (_hasPerformedInitialOverviewFit ||
+        !_isMapReady ||
+        _sibacanPolygon.isEmpty ||
+        _roadPolylines.isEmpty) {
+      return;
+    }
     if (ref.read(selectedStationIdProvider) != null) return;
 
     final scopePoints = <LatLng>[
@@ -363,9 +387,13 @@ class _MapScreenState extends ConsumerState<MapScreen>
       ..._insideSibacanRoadPolylines.expand((line) => line),
     ];
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_isMapReady || ref.read(selectedStationIdProvider) != null) {
+      if (!mounted ||
+          _hasPerformedInitialOverviewFit ||
+          !_isMapReady ||
+          ref.read(selectedStationIdProvider) != null) {
         return;
       }
+      _hasPerformedInitialOverviewFit = true;
       _fitOverviewTo(scopePoints);
     });
   }
@@ -809,6 +837,14 @@ class _MapScreenState extends ConsumerState<MapScreen>
     final isDockExpandedOverride = ref.watch(dockExpandedOverrideProvider);
     final isStationSheetOpen = ref.watch(isStationSheetOpenProvider);
 
+    ref.listen<AsyncValue<bool>>(connectivityProvider, (previous, next) {
+      final wasOffline = previous?.asData?.value == false;
+      final isNowOnline = next.asData?.value == true;
+      if (wasOffline && isNowOnline && !_tileResetController.isClosed) {
+        _tileResetController.add(null);
+      }
+    });
+
     ref.listen<RouteState>(routeControllerProvider, (previous, next) {
       if (!next.isPanelVisible &&
           next.feedbackMessage != null &&
@@ -825,76 +861,67 @@ class _MapScreenState extends ConsumerState<MapScreen>
       }
     });
 
+    final stations = stationsAsync.asData?.value ?? const <MonitoringStation>[];
+    // Placeholder (0,0) points are never plotted as real locations.
+    final mappedStations = stations
+        .where((station) => station.hasSurveyedLocation)
+        .toList(growable: false);
+    final activeStation = selectedStationId == null
+        ? null
+        : stations.where((s) => s.id == selectedStationId).firstOrNull;
+    final showStationCard =
+        activeStation != null && !routeState.isPanelVisible;
+
+    if (showStationCard != isStationSheetOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ref.read(isStationSheetOpenProvider.notifier).state = showStationCard;
+      });
+    }
+
+    // React to changes in selectedStationId so that:
+    // - Clicking a card from Home focuses that station every time.
+    // - Tapping Map in the navbar (clears selection) recenters to show all nodes.
+    if (selectedStationId != _lastSelectedStationId) {
+      _lastSelectedStationId = selectedStationId;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (selectedStationId != null) {
+          _skipNextRecenterOnDeselect = false;
+          final station =
+              stations.where((s) => s.id == selectedStationId).firstOrNull;
+          if (station != null) {
+            _focusStation(station);
+          }
+        } else {
+          if (_skipNextRecenterOnDeselect) {
+            _skipNextRecenterOnDeselect = false;
+          } else {
+            _recenterOverview();
+          }
+        }
+      });
+    }
+
+    final hasDashedSegments = mappedStations.any(
+      (s) =>
+          s.freshness != DataFreshness.current || s.displayedCondition == null,
+    );
+    if (hasDashedSegments && !_dashAnimationController.isAnimating) {
+      _dashAnimationController.repeat();
+    } else if (!hasDashedSegments && _dashAnimationController.isAnimating) {
+      _dashAnimationController.stop();
+    }
+
+    final mediaPadding = MediaQuery.paddingOf(context);
+    final topSafe = mediaPadding.top;
+    final bottomSafe = mediaPadding.bottom;
+    final dockClearance = FloatingIslandDock.totalBottomClearance(context);
+    final hasBottomCard = routeState.isPanelVisible || showStationCard;
+
     return Scaffold(
-      body: stationsAsync.when(
-        loading: () => Center(
-          child: CircularProgressIndicator(color: c.primary),
-        ),
-        error: (err, stack) => Center(
-          child: Text('Map Error: $err'),
-        ),
-        data: (stations) {
-          // Placeholder (0,0) points are never plotted as real locations.
-          final mappedStations = stations
-              .where((station) => station.hasSurveyedLocation)
-              .toList(growable: false);
-          final activeStation = selectedStationId == null
-              ? null
-              : stations.where((s) => s.id == selectedStationId).firstOrNull;
-          final showStationCard =
-              activeStation != null && !routeState.isPanelVisible;
-
-          if (showStationCard != isStationSheetOpen) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (!mounted) return;
-              ref.read(isStationSheetOpenProvider.notifier).state =
-                  showStationCard;
-            });
-          }
-
-          // React to changes in selectedStationId so that:
-          // - Clicking a card from Home focuses that station every time.
-          // - Tapping Map in the navbar (clears selection) recenters to show all nodes.
-          if (selectedStationId != _lastSelectedStationId) {
-            _lastSelectedStationId = selectedStationId;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (!mounted) return;
-              if (selectedStationId != null) {
-                _skipNextRecenterOnDeselect = false;
-                final station = stations.where((s) => s.id == selectedStationId).firstOrNull;
-                if (station != null) {
-                  _focusStation(station);
-                }
-              } else {
-                if (_skipNextRecenterOnDeselect) {
-                  _skipNextRecenterOnDeselect = false;
-                } else {
-                  _recenterOverview();
-                }
-              }
-            });
-          }
-
-          final hasDashedSegments = mappedStations.any(
-            (s) =>
-                s.freshness != DataFreshness.current ||
-                s.displayedCondition == null,
-          );
-          if (hasDashedSegments && !_dashAnimationController.isAnimating) {
-            _dashAnimationController.repeat();
-          } else if (!hasDashedSegments &&
-              _dashAnimationController.isAnimating) {
-            _dashAnimationController.stop();
-          }
-
-          final mediaPadding = MediaQuery.paddingOf(context);
-          final topSafe = mediaPadding.top;
-          final bottomSafe = mediaPadding.bottom;
-          final dockClearance = FloatingIslandDock.totalBottomClearance(context);
-          final hasBottomCard = routeState.isPanelVisible || showStationCard;
-
-          return Stack(
-            children: [
+      body: Stack(
+        children: [
               // --- Interactive OpenStreetMap Viewport ---
               FlutterMap(
                 mapController: _mapController,
@@ -923,9 +950,15 @@ class _MapScreenState extends ConsumerState<MapScreen>
                 ),
                 children: [
                   // 1. CARTO Voyager (light) / Dark Matter (dark) Base Tiles
+                  //    (bundled Balanga z11-z15 + Sibacan z16-z17, disk-cached fallback)
                   TileLayer(
                     urlTemplate: Env.cartoTileUrl(isDark: isDark),
                     userAgentPackageName: 'com.daloy.floodmonitoring',
+                    tileProvider: _ensureTileProvider(isDark),
+                    tileDisplay: const TileDisplay.instantaneous(),
+                    evictErrorTileStrategy:
+                        EvictErrorTileStrategy.notVisibleRespectMargin,
+                    reset: _tileResetController.stream,
                   ),
                   // 2. Barangay context remains visible under road overlays.
                   PolygonLayer(
@@ -1091,11 +1124,70 @@ class _MapScreenState extends ConsumerState<MapScreen>
                     ),
                     const SizedBox(height: 6.0),
                     const OfflineBanner(compact: true),
+                    if (stationsAsync.isLoading) ...[
+                      const SizedBox(height: 6.0),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: c.surfaceHigh.withValues(alpha: 0.92),
+                          borderRadius:
+                              BorderRadius.circular(AppSizes.radiusPill),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10.0,
+                            vertical: 5.0,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox(
+                                width: 12.0,
+                                height: 12.0,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.0,
+                                  color: c.primary,
+                                ),
+                              ),
+                              const SizedBox(width: 6.0),
+                              Text(
+                                'Syncing sensors…',
+                                style: AppTypography.labelSmall.copyWith(
+                                  color: c.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
 
-              if (mappedStations.isEmpty && !hasBottomCard)
+              if (stationsAsync.hasError && !hasBottomCard)
+                Positioned(
+                  left: AppSizes.screenMargin,
+                  right: AppSizes.screenMargin,
+                  bottom: dockClearance + 68.0,
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSizes.spaceMd,
+                        vertical: AppSizes.spaceSm,
+                      ),
+                      child: Text(
+                        'Sensor sync unavailable: ${stationsAsync.error}',
+                        textAlign: TextAlign.center,
+                        style: AppTypography.bodyMedium.copyWith(
+                          color: c.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              else if (!stationsAsync.isLoading &&
+                  mappedStations.isEmpty &&
+                  !hasBottomCard)
                 Positioned(
                   left: AppSizes.screenMargin,
                   right: AppSizes.screenMargin,
@@ -1330,9 +1422,7 @@ class _MapScreenState extends ConsumerState<MapScreen>
                 ),
               ),
             ],
-          );
-        },
-      ),
+          ),
     );
   }
 
