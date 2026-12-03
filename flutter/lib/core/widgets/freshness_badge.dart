@@ -3,7 +3,9 @@ import '../../config/app_colors.dart';
 import '../../config/app_sizes.dart';
 import '../../config/app_strings.dart';
 import '../../config/app_typography.dart';
+import '../domain/relative_time_formatter.dart';
 import '../models/data_freshness.dart';
+import 'relative_time_builder.dart';
 
 /// Renders last-updated relative timestamps with appropriate freshness coloring.
 class FreshnessBadge extends StatelessWidget {
@@ -15,14 +17,6 @@ class FreshnessBadge extends StatelessWidget {
     required this.freshness,
     required this.lastUpdated,
   });
-
-  String _formatRelativeTime(DateTime time) {
-    final diff = DateTime.now().difference(time);
-    if (diff.inMinutes < 1) return 'Just now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-    if (diff.inHours < 24) return '${diff.inHours}h ${diff.inMinutes % 60}m ago';
-    return '${diff.inDays}d ago';
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,50 +46,60 @@ class FreshnessBadge extends StatelessWidget {
       );
     }
 
-    final timeStr = _formatRelativeTime(updated);
+    return RelativeTimeBuilder(
+      timestamp: updated,
+      builder: (context, now) {
+        final timeStr = formatRelativeAge(
+          updated,
+          isStale: freshness.isStale,
+          now: now,
+        );
 
-    if (freshness.isStale) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.access_time_rounded, size: 13.0, color: c.caution),
-          const SizedBox(width: AppSizes.spaceXs),
-          Flexible(
-            child: Text(
-              'Updated $timeStr (Stale)',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.labelSmall.copyWith(
-                color: c.caution,
-                fontWeight: FontWeight.w600,
+        if (freshness.isStale) {
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.access_time_rounded, size: 13.0, color: c.caution),
+              const SizedBox(width: AppSizes.spaceXs),
+              Flexible(
+                child: Text(
+                  'Updated $timeStr (Stale)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.labelSmall.copyWith(
+                    color: c.caution,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          );
+        }
+
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 7.0,
+              height: 7.0,
+              decoration: BoxDecoration(
+                color: c.fresh,
+                shape: BoxShape.circle,
               ),
             ),
-          ),
-        ],
-      );
-    }
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 7.0,
-          height: 7.0,
-          decoration: BoxDecoration(
-            color: c.fresh,
-            shape: BoxShape.circle,
-          ),
-        ),
-        const SizedBox(width: AppSizes.spaceXs + 2),
-        Flexible(
-          child: Text(
-            'Updated $timeStr',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.labelSmall.copyWith(color: c.onSurfaceVariant),
-          ),
-        ),
-      ],
+            const SizedBox(width: AppSizes.spaceXs + 2),
+            Flexible(
+              child: Text(
+                'Updated $timeStr',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style:
+                    AppTypography.labelSmall.copyWith(color: c.onSurfaceVariant),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

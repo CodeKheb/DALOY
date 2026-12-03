@@ -5,8 +5,10 @@ import '../../../../config/app_colors.dart';
 import '../../../../config/app_sizes.dart';
 import '../../../../config/app_strings.dart';
 import '../../../../config/app_typography.dart';
+import '../../../../core/domain/relative_time_formatter.dart';
 import '../../../../core/models/monitoring_station.dart';
 import '../../../../core/models/road_condition.dart';
+import '../../../../core/widgets/relative_time_builder.dart';
 import '../../../../data/repositories/station_repository.dart';
 
 /// Material 3 full-screen search experience for monitored roadways.
@@ -267,25 +269,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           final isStale = station.freshness.isStale;
 
                           final lastUpdated = station.lastUpdated;
-                          String timeStr;
-                          if (lastUpdated == null) {
-                            timeStr = AppStrings.noReadingYet;
-                          } else {
-                            final diff = DateTime.now().difference(lastUpdated);
-                            if (diff.inMinutes < 1) {
-                              timeStr = 'Just now';
-                            } else if (diff.inMinutes < 60) {
-                              timeStr = '${diff.inMinutes}m ago';
-                            } else if (diff.inHours < 24) {
-                              timeStr =
-                                  '${diff.inHours}h ${diff.inMinutes % 60}m ago';
-                            } else {
-                              timeStr = '${diff.inDays}d ago';
-                            }
-                            if (isStale) {
-                              timeStr = '$timeStr (Stale)';
-                            }
-                          }
 
                           return Column(
                             children: [
@@ -322,15 +305,35 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                               ),
                                             ),
                                             const SizedBox(height: 2.0),
-                                            Text(
-                                              '${station.formattedWaterLevel}  ·  $timeStr',
-                                              style: AppTypography.tabular(
-                                                AppTypography.bodyMedium
-                                                    .copyWith(
-                                                  color: c.onSurfaceVariant,
-                                                  fontSize: 13.0,
-                                                ),
-                                              ),
+                                            RelativeTimeBuilder(
+                                              timestamp: lastUpdated,
+                                              builder: (context, now) {
+                                                final String timeStr;
+                                                if (lastUpdated == null) {
+                                                  timeStr =
+                                                      AppStrings.noReadingYet;
+                                                } else {
+                                                  final baseStr =
+                                                      formatRelativeAge(
+                                                    lastUpdated,
+                                                    isStale: isStale,
+                                                    now: now,
+                                                  );
+                                                  timeStr = isStale
+                                                      ? '$baseStr (Stale)'
+                                                      : baseStr;
+                                                }
+                                                return Text(
+                                                  '${station.formattedWaterLevel}  ·  $timeStr',
+                                                  style: AppTypography.tabular(
+                                                    AppTypography.bodyMedium
+                                                        .copyWith(
+                                                      color: c.onSurfaceVariant,
+                                                      fontSize: 13.0,
+                                                    ),
+                                                  ),
+                                                );
+                                              },
                                             ),
                                           ],
                                         ),

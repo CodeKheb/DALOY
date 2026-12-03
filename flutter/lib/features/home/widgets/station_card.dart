@@ -3,7 +3,9 @@ import '../../../config/app_colors.dart';
 import '../../../config/app_sizes.dart';
 import '../../../config/app_strings.dart';
 import '../../../config/app_typography.dart';
+import '../../../core/domain/relative_time_formatter.dart';
 import '../../../core/models/monitoring_station.dart';
+import '../../../core/widgets/relative_time_builder.dart';
 import '../../../core/widgets/road_condition_badge.dart';
 import '../../../core/widgets/station_mini_map.dart';
 
@@ -79,31 +81,26 @@ class StationCard extends StatelessWidget {
         ),
       );
     }
-    final diff = DateTime.now().difference(lastUpdated);
+    return RelativeTimeBuilder(
+      timestamp: lastUpdated,
+      builder: (context, now) {
+        final baseStr = formatRelativeAge(
+          lastUpdated,
+          isStale: isStale,
+          now: now,
+        );
+        final timeStr = isStale ? '$baseStr (Stale)' : baseStr;
 
-    String timeStr;
-    if (diff.inMinutes < 1) {
-      timeStr = 'Just now';
-    } else if (diff.inMinutes < 60) {
-      timeStr = '${diff.inMinutes}m ago';
-    } else if (diff.inHours < 24) {
-      timeStr = '${diff.inHours}h ${diff.inMinutes % 60}m ago';
-    } else {
-      timeStr = '${diff.inDays}d ago';
-    }
-
-    if (isStale) {
-      timeStr = '$timeStr (Stale)';
-    }
-
-    return Text(
-      timeStr,
-      textAlign: TextAlign.end,
-      style: AppTypography.labelSmall.copyWith(
-        color: isStale ? c.caution : c.onSurfaceVariant,
-        fontSize: 11.5,
-        fontWeight: isStale ? FontWeight.w600 : FontWeight.w500,
-      ),
+        return Text(
+          timeStr,
+          textAlign: TextAlign.end,
+          style: AppTypography.labelSmall.copyWith(
+            color: isStale ? c.caution : c.onSurfaceVariant,
+            fontSize: 11.5,
+            fontWeight: isStale ? FontWeight.w600 : FontWeight.w500,
+          ),
+        );
+      },
     );
   }
 
