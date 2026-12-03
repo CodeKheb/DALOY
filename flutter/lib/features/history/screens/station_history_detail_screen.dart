@@ -4,6 +4,7 @@ import '../../../config/app_colors.dart';
 import '../../../config/app_sizes.dart';
 import '../../../config/app_strings.dart';
 import '../../../config/app_typography.dart';
+import '../../../core/domain/history_range.dart';
 import '../../../core/models/monitoring_station.dart';
 import '../../../core/models/water_reading.dart';
 import '../../../core/widgets/road_condition_badge.dart';
@@ -26,7 +27,7 @@ class StationHistoryDetailScreen extends ConsumerStatefulWidget {
 
 class _StationHistoryDetailScreenState
     extends ConsumerState<StationHistoryDetailScreen> {
-  int _selectedRangeIndex = 0; // 0: 24h, 1: 7d, 2: 30d
+  HistoryRange _selectedRange = HistoryRange.last24Hours;
   bool _isLogExpanded = false;
 
   @override
@@ -64,15 +65,15 @@ class _StationHistoryDetailScreenState
             );
           }
 
-          final historyAsync =
-              ref.watch(historyReadingsProvider(widget.stationId));
+          final historyAsync = ref.watch(
+            historyReadingsForRangeProvider(
+              (pointId: widget.stationId, range: _selectedRange),
+            ),
+          );
           final readings = historyAsync.value ?? const <WaterReading>[];
-          // No history means no 24h peak; never substitute the current level.
-          final peakLevel = readings.isNotEmpty
-              ? readings
-                  .map((r) => r.waterLevelCm)
-                  .reduce((a, b) => a > b ? a : b)
-              : null;
+          // No history in the selected window means no peak/trend rate.
+          final peakLevel = computePeakWaterLevel(readings);
+          final trendRate = computeTrendRateCmPerHour(readings);
           final Color conditionColor = station.freshness.isStale
               ? c.stale
               : station.displayedCondition?.colorFor(c) ?? c.unavailable;
@@ -167,7 +168,7 @@ class _StationHistoryDetailScreenState
                               ),
                               Expanded(
                                 child: _buildStatColumn(
-                                  'PEAK (24H)',
+                                  _selectedRange.peakLabel,
                                   peakLevel == null
                                       ? AppStrings.waterLevelUnavailable
                                       : '${peakLevel.toStringAsFixed(1)} cm',
@@ -183,7 +184,7 @@ class _StationHistoryDetailScreenState
                               Expanded(
                                 child: _buildStatColumn(
                                   'TREND RATE',
-                                  '+${station.rateOfRiseCmPerHour} cm/h',
+                                  formatTrendRate(trendRate),
                                   c.onSurface,
                                   c,
                                 ),
@@ -201,9 +202,9 @@ class _StationHistoryDetailScreenState
                 WaterLevelChart(
                   station: station,
                   readings: readings,
-                  selectedRange: _selectedRangeIndex,
-                  onRangeChanged: (index) {
-                    setState(() => _selectedRangeIndex = index);
+                  selectedRange: _selectedRange,
+                  onRangeChanged: (range) {
+                    setState(() => _selectedRange = range);
                   },
                 ),
                 const SizedBox(height: AppSizes.spaceXl),
@@ -260,8 +261,11 @@ class _StationHistoryDetailScreenState
     MonitoringStation station,
     DaloyColors c,
   ) {
-    final timeStr =
-        '${reading.timestamp.hour.toString().padLeft(2, '0')}:${reading.timestamp.minute.toString().padLeft(2, '0')}';
+    final timeStr = formatHistoryTimestamp(
+      reading.timestamp,
+      _selectedRange,
+      includeTimeForMultiDay: true,
+    );
     final dangerThreshold = station.dangerThresholdCm;
     final cautionThreshold = station.cautionThresholdCm;
     final thresholdsAvailable =
