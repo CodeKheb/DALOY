@@ -18,7 +18,7 @@ MonitoringStation mapStationToDomain({
   required MonitoringPointDto point,
   required LatestReadingDto? latestReading,
   required ThresholdDto? thresholds,
-  required int? freshnessWindowMinutes,
+  required int? freshnessWindowSeconds,
   DateTime? now,
 }) {
   final condition = classifyPassability(
@@ -27,7 +27,7 @@ MonitoringStation mapStationToDomain({
   );
   final freshness = evaluateFreshness(
     measuredAtEpochMs: latestReading?.measuredAt,
-    freshnessWindowMinutes: freshnessWindowMinutes,
+    freshnessWindowSeconds: freshnessWindowSeconds,
     now: now,
   );
 

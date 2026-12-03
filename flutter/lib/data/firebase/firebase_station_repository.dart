@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_database/firebase_database.dart';
 
+import '../../core/domain/freshness_evaluator.dart';
 import '../../core/domain/station_mapper.dart';
 import '../../core/models/monitoring_station.dart';
 import '../dtos/dto_contract.dart';
@@ -22,14 +23,20 @@ class FirebaseStationRepository implements StationRepository {
   FirebaseStationRepository({
     required FirebaseReadPath readPath,
     required FirebaseDatabase database,
-    required int? freshnessWindowMinutes,
+    required int? freshnessWindowSeconds,
+    DateTime Function() clock = DateTime.now,
+    Stream<void>? reevaluateTriggers,
   })  : _readPath = readPath,
         _database = database,
-        _freshnessWindowMinutes = freshnessWindowMinutes;
+        _freshnessWindowSeconds = freshnessWindowSeconds,
+        _clock = clock,
+        _reevaluateTriggers = reevaluateTriggers;
 
   final FirebaseReadPath _readPath;
   final FirebaseDatabase _database;
-  final int? _freshnessWindowMinutes;
+  final int? _freshnessWindowSeconds;
+  final DateTime Function() _clock;
+  final Stream<void>? _reevaluateTriggers;
 
   @override
   Future<List<MonitoringStation>> getStations() => watchStations().first;
@@ -63,7 +70,8 @@ class FirebaseStationRepository implements StationRepository {
                 point: point,
                 latestReading: latestReadings[point.pointId],
                 thresholds: thresholds,
-                freshnessWindowMinutes: _freshnessWindowMinutes,
+                freshnessWindowSeconds: _freshnessWindowSeconds,
+                now: _clock(),
               ),
             )
             .toList(growable: false),
@@ -148,7 +156,12 @@ class FirebaseStationRepository implements StationRepository {
       latestSubscriptions.clear();
     };
 
-    return controller.stream;
+    return withFreshnessReevaluation(
+      controller.stream,
+      freshnessWindowSeconds: _freshnessWindowSeconds,
+      now: _clock,
+      reevaluateTriggers: _reevaluateTriggers,
+    );
   }
 
   @override
@@ -163,7 +176,8 @@ class FirebaseStationRepository implements StationRepository {
       point: point,
       latestReading: latestReading,
       thresholds: thresholds,
-      freshnessWindowMinutes: _freshnessWindowMinutes,
+      freshnessWindowSeconds: _freshnessWindowSeconds,
+      now: _clock(),
     );
   }
 }

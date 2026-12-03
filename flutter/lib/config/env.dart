@@ -19,7 +19,7 @@ class AppConfigException implements Exception {
 class Env {
   const Env._();
 
-  static const String _freshnessWindowKey = 'FRESHNESS_WINDOW_MINUTES';
+  static const String _freshnessWindowKey = 'FRESHNESS_WINDOW_SECONDS';
 
   static String _value(String key) => (dotenv.maybeGet(key) ?? '').trim();
 
@@ -53,16 +53,16 @@ class Env {
   static String? get mobileTestEmail => optional('MOBILE_TEST_EMAIL');
   static String? get mobileTestPassword => optional('MOBILE_TEST_PASSWORD');
 
-  /// Approved freshness window in minutes, or `null` while it is unapproved.
+  /// Approved freshness window in seconds, or `null` while it is unapproved.
   ///
   /// A blank or non-positive value means "not configured"; freshness must then
   /// be reported as Unavailable instead of assuming a duration.
-  static int? get freshnessWindowMinutes {
+  static int? get freshnessWindowSeconds {
     final raw = optional(_freshnessWindowKey);
     if (raw == null) return null;
-    final minutes = int.tryParse(raw);
-    if (minutes == null || minutes <= 0) return null;
-    return minutes;
+    final seconds = int.tryParse(raw);
+    if (seconds == null || seconds <= 0) return null;
+    return seconds;
   }
 
   static bool get useMock => _value('USE_MOCK').toLowerCase() == 'true';
