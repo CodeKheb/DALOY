@@ -11,6 +11,22 @@
 
 static UltrasonicSensor waterSensor(PIN_TRIG, PIN_ECHO);
 
+#if !defined(SENSOR_TEST_ONLY)
+static constexpr uint32_t STATUS_LED_PULSE_MS = 120;
+
+static void indicatePublishResult(bool succeeded) {
+  const uint8_t pulseCount = succeeded ? 1 : 2;
+  for (uint8_t pulse = 0; pulse < pulseCount; ++pulse) {
+    digitalWrite(PIN_STATUS_LED, HIGH);
+    delay(STATUS_LED_PULSE_MS);
+    digitalWrite(PIN_STATUS_LED, LOW);
+    if (pulse + 1 < pulseCount) {
+      delay(STATUS_LED_PULSE_MS);
+    }
+  }
+}
+#endif
+
 #if defined(SENSOR_TEST_ONLY)
 static uint32_t lastSensorTestMs = 0;
 static constexpr uint32_t SENSOR_TEST_INTERVAL_MS = 1000;
@@ -58,6 +74,7 @@ static void publishDummyOnce() {
 
   uint32_t rttMs = 0;
   const bool ok = publishReading(reading, &rttMs);
+  indicatePublishResult(ok);
   Serial.printf("DUMMY %s waterLevelCm=%.2f measuredAt=%lld readingId=%s in %lu ms\n",
                 ok ? "SENT" : "FAILED",
                 reading.waterLevelCm,
@@ -78,6 +95,8 @@ void setup() {
   Serial.println("SENSOR TEST ONLY: Wi-Fi and Firebase disabled; reporting local ultrasonic readings");
   waterSensor.begin();
 #else
+  pinMode(PIN_STATUS_LED, OUTPUT);
+  digitalWrite(PIN_STATUS_LED, LOW);
 #if !defined(FIREBASE_CONNECTIVITY_TEST_ONLY) && \
     !defined(FIREBASE_DUMMY_PUBLISH_ONCE)
   waterSensor.begin();
@@ -198,6 +217,7 @@ void loop() {
 
   uint32_t rttMs = 0;
   const bool ok = publishReading(reading, &rttMs);
+  indicatePublishResult(ok);
 
   Serial.printf("%s waterLevelCm=%.2f measuredAt=%lld readingId=%s in %lu ms\n",
                 ok ? "SENT  " : "FAILED",

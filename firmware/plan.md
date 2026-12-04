@@ -23,6 +23,12 @@ database only stores the current cutoff values.
 
 Pipeline: `ESP32 → Wi-Fi → Firebase RTDB → Flutter`.
 
+An external publish-status LED uses GPIO 13 and a series current-limiting
+resistor to GND (GPIO 13 → resistor → LED anode; LED cathode → GND). A
+successful RTDB write produces one 120 ms pulse; a failed write produces two.
+This indicates the result returned by the Firebase write call, not merely Wi-Fi
+or authentication, and does not imply the app has displayed the reading.
+
 ---
 
 ## 2. Current structure (what exists, what it does)

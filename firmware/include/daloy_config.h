@@ -26,6 +26,9 @@ constexpr uint32_t SAMPLE_INTERVAL_MS = 10000;  // ~every 10 s, per architecture
 #define PIN_TRIG 26
 #define PIN_ECHO 27
 
+// External publish-status LED; connect through a current-limiting resistor.
+#define PIN_STATUS_LED 13
+
 // Height of the sensor face above the road surface at this point, in cm.
 // This is the dry baseline used to convert distance -> water depth:
 //   waterLevelCm = MOUNT_HEIGHT_CM - measured distance
