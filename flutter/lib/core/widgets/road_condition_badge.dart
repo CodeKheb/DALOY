@@ -42,10 +42,14 @@ class RoadConditionBadge extends StatelessWidget {
               color: c.unavailable,
             ),
             const SizedBox(width: AppSizes.spaceXs + 1),
-            Text(
-              AppStrings.freshnessUnavailable,
-              style: AppTypography.labelMedium.copyWith(
-                color: c.unavailable,
+            Flexible(
+              child: Text(
+                AppStrings.freshnessUnavailable,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.labelMedium.copyWith(
+                  color: c.unavailable,
+                ),
               ),
             ),
           ],
@@ -77,9 +81,13 @@ class RoadConditionBadge extends StatelessWidget {
         children: [
           Icon(icon, size: 14.0, color: textColor),
           const SizedBox(width: AppSizes.spaceXs + 1),
-          Text(
-            label,
-            style: AppTypography.labelMedium.copyWith(color: textColor),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.labelMedium.copyWith(color: textColor),
+            ),
           ),
           if (showDescription) ...[
             const SizedBox(width: AppSizes.spaceSm),

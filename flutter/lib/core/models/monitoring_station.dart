@@ -47,6 +47,27 @@ class MonitoringStation {
     this.historicalReadings = const [],
   });
 
+  MonitoringStation copyWith({DataFreshness? freshness}) {
+    return MonitoringStation(
+      id: id,
+      name: name,
+      municipality: municipality,
+      latitude: latitude,
+      longitude: longitude,
+      roadCondition: roadCondition,
+      freshness: freshness ?? this.freshness,
+      currentWaterLevelCm: currentWaterLevelCm,
+      cautionThresholdCm: cautionThresholdCm,
+      dangerThresholdCm: dangerThresholdCm,
+      thresholdsOfficiallyValidated: thresholdsOfficiallyValidated,
+      waterStage: waterStage,
+      trend: trend,
+      rateOfRiseCmPerHour: rateOfRiseCmPerHour,
+      lastUpdated: lastUpdated,
+      historicalReadings: historicalReadings,
+    );
+  }
+
   /// `0,0` is a deployed placeholder, not a real location.
   bool get hasSurveyedLocation => latitude != 0 || longitude != 0;
 

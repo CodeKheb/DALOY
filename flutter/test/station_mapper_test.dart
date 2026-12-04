@@ -45,7 +45,7 @@ void main() {
       point: point,
       latestReading: null,
       thresholds: null,
-      freshnessWindowMinutes: 10,
+      freshnessWindowSeconds: 10,
       now: now,
     );
 
@@ -66,11 +66,11 @@ void main() {
       latestReading: reading(
         level: 5.8,
         measuredAt: now
-            .subtract(const Duration(minutes: 1))
+            .subtract(const Duration(seconds: 5))
             .millisecondsSinceEpoch,
       ),
       thresholds: thresholds(),
-      freshnessWindowMinutes: 10,
+      freshnessWindowSeconds: 10,
       now: now,
     );
 
@@ -90,7 +90,7 @@ void main() {
         measuredAt: now.millisecondsSinceEpoch,
       ),
       thresholds: thresholds(),
-      freshnessWindowMinutes: null,
+      freshnessWindowSeconds: null,
       now: now,
     );
 
@@ -107,11 +107,11 @@ void main() {
       latestReading: reading(
         level: 11,
         measuredAt: now
-            .subtract(const Duration(minutes: 30))
+            .subtract(const Duration(seconds: 15))
             .millisecondsSinceEpoch,
       ),
       thresholds: thresholds(),
-      freshnessWindowMinutes: 10,
+      freshnessWindowSeconds: 10,
       now: now,
     );
 
@@ -131,7 +131,7 @@ void main() {
       ),
       latestReading: null,
       thresholds: null,
-      freshnessWindowMinutes: 10,
+      freshnessWindowSeconds: 10,
       now: now,
     );
 

@@ -19,7 +19,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.15.0-145.0.dev
+  sdk: ^3.14.0
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -78,6 +78,8 @@ flutter:
     - .env
     - assets/sibacan_boundary.geojson
     - assets/sibacan_roads.geojson
+    - assets/tiles/light/
+    - assets/tiles/dark/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -122,10 +122,12 @@ class AboutScreen extends StatelessWidget {
                           size: 20,
                         ),
                         const SizedBox(width: AppSizes.spaceSm),
-                        Text(
-                          'Academic Institution & Adviser',
-                          style: AppTypography.titleMedium.copyWith(
-                            color: c.primary,
+                        Expanded(
+                          child: Text(
+                            'Academic Institution & Adviser',
+                            style: AppTypography.titleMedium.copyWith(
+                              color: c.primary,
+                            ),
                           ),
                         ),
                       ],
@@ -163,10 +165,12 @@ class AboutScreen extends StatelessWidget {
                           size: 20,
                         ),
                         const SizedBox(width: AppSizes.spaceSm),
-                        Text(
-                          'Version & Build Information',
-                          style: AppTypography.titleMedium.copyWith(
-                            color: c.primary,
+                        Expanded(
+                          child: Text(
+                            'Version & Build Information',
+                            style: AppTypography.titleMedium.copyWith(
+                              color: c.primary,
+                            ),
                           ),
                         ),
                       ],
@@ -212,9 +216,11 @@ class AboutScreen extends StatelessWidget {
               children: [
                 Icon(icon, color: c.primary, size: 20),
                 const SizedBox(width: AppSizes.spaceSm),
-                Text(
-                  title,
-                  style: AppTypography.titleMedium.copyWith(color: c.primary),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: AppTypography.titleMedium.copyWith(color: c.primary),
+                  ),
                 ),
               ],
             ),

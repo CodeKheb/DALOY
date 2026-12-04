@@ -3,7 +3,9 @@ import '../../../config/app_colors.dart';
 import '../../../config/app_sizes.dart';
 import '../../../config/app_strings.dart';
 import '../../../config/app_typography.dart';
+import '../../../core/domain/relative_time_formatter.dart';
 import '../../../core/models/monitoring_station.dart';
+import '../../../core/widgets/relative_time_builder.dart';
 import '../../../core/widgets/road_condition_badge.dart';
 import '../../../core/widgets/station_mini_map.dart';
 
@@ -72,36 +74,33 @@ class StationCard extends StatelessWidget {
     if (lastUpdated == null) {
       return Text(
         AppStrings.noReadingYet,
+        textAlign: TextAlign.end,
         style: AppTypography.labelSmall.copyWith(
           color: c.unavailable,
           fontSize: 11.5,
         ),
       );
     }
-    final diff = DateTime.now().difference(lastUpdated);
+    return RelativeTimeBuilder(
+      timestamp: lastUpdated,
+      builder: (context, now) {
+        final baseStr = formatRelativeAge(
+          lastUpdated,
+          isStale: isStale,
+          now: now,
+        );
+        final timeStr = isStale ? '$baseStr (Stale)' : baseStr;
 
-    String timeStr;
-    if (diff.inMinutes < 1) {
-      timeStr = 'Just now';
-    } else if (diff.inMinutes < 60) {
-      timeStr = '${diff.inMinutes}m ago';
-    } else if (diff.inHours < 24) {
-      timeStr = '${diff.inHours}h ${diff.inMinutes % 60}m ago';
-    } else {
-      timeStr = '${diff.inDays}d ago';
-    }
-
-    if (isStale) {
-      timeStr = '$timeStr (Stale)';
-    }
-
-    return Text(
-      timeStr,
-      style: AppTypography.labelSmall.copyWith(
-        color: isStale ? c.caution : c.onSurfaceVariant,
-        fontSize: 11.5,
-        fontWeight: isStale ? FontWeight.w600 : FontWeight.w500,
-      ),
+        return Text(
+          timeStr,
+          textAlign: TextAlign.end,
+          style: AppTypography.labelSmall.copyWith(
+            color: isStale ? c.caution : c.onSurfaceVariant,
+            fontSize: 11.5,
+            fontWeight: isStale ? FontWeight.w600 : FontWeight.w500,
+          ),
+        );
+      },
     );
   }
 
@@ -154,71 +153,91 @@ class StationCard extends StatelessWidget {
                   color: c.surfaceHigh,
                   borderRadius: AppSizes.stripBorderRadius,
                 ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    // Left: Water Level + Trend
-                    Column(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    return Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'WATER LEVEL',
-                          style: AppTypography.microLabel.copyWith(
-                            color: c.textMuted,
-                          ),
-                        ),
-                        const SizedBox(height: 2.0),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: [
-                            Text(
-                              station.formattedWaterLevel,
-                              style: AppTypography.telemetryLarge.copyWith(
-                                fontSize: 24.0,
-                                color: c.onSurface,
+                        // Left: Water Level + Trend (wraps cleanly on narrow screens)
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'WATER LEVEL',
+                                style: AppTypography.microLabel.copyWith(
+                                  color: c.textMuted,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: AppSizes.spaceSm),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  _trendIcon(station.trend),
-                                  size: 16.0,
-                                  color: _trendColor(station.trend, c),
-                                ),
-                                const SizedBox(width: 3.0),
-                                Text(
-                                  station.trend,
-                                  style: AppTypography.labelMedium.copyWith(
-                                    color: _trendColor(station.trend, c),
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 12.0,
+                              const SizedBox(height: 2.0),
+                              Wrap(
+                                spacing: AppSizes.spaceSm,
+                                runSpacing: 4.0,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      station.formattedWaterLevel,
+                                      style:
+                                          AppTypography.telemetryLarge.copyWith(
+                                        fontSize: 24.0,
+                                        color: c.onSurface,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    // Right: Updated Timestamp
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          'UPDATED',
-                          style: AppTypography.microLabel.copyWith(
-                            color: c.textMuted,
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        _trendIcon(station.trend),
+                                        size: 16.0,
+                                        color: _trendColor(station.trend, c),
+                                      ),
+                                      const SizedBox(width: 3.0),
+                                      Flexible(
+                                        child: Text(
+                                          station.trend,
+                                          style:
+                                              AppTypography.labelMedium.copyWith(
+                                            color:
+                                                _trendColor(station.trend, c),
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 12.0,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 4.0),
-                        _buildTimestamp(c),
+                        const SizedBox(width: AppSizes.spaceSm),
+                        // Right: Updated Timestamp (uses natural width, capped dynamically)
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: constraints.maxWidth * 0.45,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                'UPDATED',
+                                style: AppTypography.microLabel.copyWith(
+                                  color: c.textMuted,
+                                ),
+                              ),
+                              const SizedBox(height: 4.0),
+                              _buildTimestamp(c),
+                            ],
+                          ),
+                        ),
                       ],
-                    ),
-                  ],
+                    );
+                  },
                 ),
               ),
             ],

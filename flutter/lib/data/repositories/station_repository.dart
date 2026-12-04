@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
 import '../../config/env.dart';
 import '../../core/auth/auth_service.dart';
+import '../../core/domain/history_range.dart';
 import '../../core/domain/station_mapper.dart';
 import '../../core/models/monitoring_station.dart';
 import '../../core/models/water_reading.dart';
@@ -52,6 +56,22 @@ bool get _usesMockData => Env.useMock || Firebase.apps.isEmpty;
 
 // --- Riverpod Providers ---
 
+/// Emits when the app resumes from background/sleep so stale readings are
+/// flagged immediately even if Dart's monotonic [Timer] was paused by the OS.
+final appResumeTriggerProvider = Provider<Stream<void>>((ref) {
+  final controller = StreamController<void>.broadcast();
+  final listener = AppLifecycleListener(
+    onResume: () {
+      if (!controller.isClosed) controller.add(null);
+    },
+  );
+  ref.onDispose(() {
+    listener.dispose();
+    controller.close();
+  });
+  return controller.stream;
+});
+
 final stationRepositoryProvider = Provider<StationRepository>((ref) {
   if (_usesMockData) return MockStationRepository();
 
@@ -61,7 +81,8 @@ final stationRepositoryProvider = Provider<StationRepository>((ref) {
       auth: ref.watch(firebaseAuthProvider),
     ),
     database: ref.watch(firebaseDatabaseProvider),
-    freshnessWindowMinutes: Env.freshnessWindowMinutes,
+    freshnessWindowSeconds: Env.freshnessWindowSeconds,
+    reevaluateTriggers: ref.watch(appResumeTriggerProvider),
   );
 });
 
@@ -88,6 +109,10 @@ final stationsProvider = StreamProvider<List<MonitoringStation>>((ref) {
 
 final stationByIdProvider =
     FutureProvider.family<MonitoringStation?, String>((ref, id) async {
+  final stations = await ref.watch(stationsProvider.future);
+  for (final station in stations) {
+    if (station.id == id) return station;
+  }
   final repository = ref.watch(stationRepositoryProvider);
   if (!_usesMockData) await _ensureAuthorized(ref);
   return repository.getStationById(id);
@@ -111,11 +136,50 @@ final historyReadingsProvider =
   );
   return (() async* {
     await _ensureAuthorized(ref);
-    yield* readPath.watchHistoricalReadings(pointId).map<List<WaterReading>>(
-          (readings) => [
-            for (final reading in readings)
-              mapHistoricalReadingToDomain(reading),
-          ],
+      yield* readPath.watchHistoricalReadings(pointId).map<List<WaterReading>>(
+            (readings) => [
+              for (final reading in readings)
+                mapHistoricalReadingToDomain(reading),
+            ],
+          );
+  })();
+});
+
+typedef HistoryRangeQuery = ({String pointId, HistoryRange range});
+
+/// Per-point history filtered and queried for a specific [HistoryRange].
+final historyReadingsForRangeProvider =
+    StreamProvider.family<List<WaterReading>, HistoryRangeQuery>((ref, query) {
+  if (_usesMockData) {
+    return (() async* {
+      final readings =
+          await ref.watch(historyReadingsProvider(query.pointId).future);
+      yield filterReadingsByRange(readings, query.range);
+    })();
+  }
+
+  final readPath = FirebaseReadPath(
+    database: ref.watch(firebaseDatabaseProvider),
+    auth: ref.watch(firebaseAuthProvider),
+  );
+  final cutoffEpochMs =
+      query.range.cutoffFrom(DateTime.now()).millisecondsSinceEpoch;
+  return (() async* {
+    await _ensureAuthorized(ref);
+    yield* readPath
+        .watchHistoricalReadings(
+          query.pointId,
+          limitToLast: query.range.queryLimit,
+          startAtEpochMs: cutoffEpochMs,
+        )
+        .map<List<WaterReading>>(
+          (readings) => filterReadingsByRange(
+            [
+              for (final reading in readings)
+                mapHistoricalReadingToDomain(reading),
+            ],
+            query.range,
+          ),
         );
   })();
 });

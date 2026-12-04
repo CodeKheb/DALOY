@@ -116,21 +116,35 @@ class FirebaseReadPath {
     return LatestReadingDto.fromBody(pointId, snapshot.value);
   }
 
-  /// Live history listener for one point, ordered by `measuredAt` in the app.
-  /// Malformed records and rule denials surface as stream errors.
-  Stream<List<HistoricalReadingDto>> watchHistoricalReadings(
+  Query _historicalReadingsQuery(
     String pointId, {
-    int limitToLast = defaultHistoryLimit,
+    required int limitToLast,
+    int? startAtEpochMs,
   }) {
     _requireKeySegment(pointId, 'pointId');
     if (limitToLast <= 0) {
       throw ArgumentError.value(limitToLast, 'limitToLast', 'must be positive');
     }
 
-    return _database
-        .ref('readings/$pointId')
-        .orderByChild('measuredAt')
-        .limitToLast(limitToLast)
+    Query query = _database.ref('readings/$pointId').orderByChild('measuredAt');
+    if (startAtEpochMs != null) {
+      query = query.startAt(startAtEpochMs);
+    }
+    return query.limitToLast(limitToLast);
+  }
+
+  /// Live history listener for one point, ordered by `measuredAt` in the app.
+  /// Malformed records and rule denials surface as stream errors.
+  Stream<List<HistoricalReadingDto>> watchHistoricalReadings(
+    String pointId, {
+    int limitToLast = defaultHistoryLimit,
+    int? startAtEpochMs,
+  }) {
+    return _historicalReadingsQuery(
+      pointId,
+      limitToLast: limitToLast,
+      startAtEpochMs: startAtEpochMs,
+    )
         .onValue
         .map(
           (event) => HistoricalReadings.fromBody(
@@ -148,17 +162,14 @@ class FirebaseReadPath {
   Future<List<HistoricalReadingDto>> readHistoricalReadings(
     String pointId, {
     int limitToLast = defaultHistoryLimit,
+    int? startAtEpochMs,
   }) async {
-    _requireKeySegment(pointId, 'pointId');
-    if (limitToLast <= 0) {
-      throw ArgumentError.value(limitToLast, 'limitToLast', 'must be positive');
-    }
-
     final snapshot = await _get(
-      _database
-          .ref('readings/$pointId')
-          .orderByChild('measuredAt')
-          .limitToLast(limitToLast),
+      _historicalReadingsQuery(
+        pointId,
+        limitToLast: limitToLast,
+        startAtEpochMs: startAtEpochMs,
+      ),
       'readings/$pointId',
     );
     return HistoricalReadings.fromBody(pointId, snapshot.value).readings;

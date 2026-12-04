@@ -6,8 +6,10 @@ import '../../../config/app_colors.dart';
 import '../../../config/app_sizes.dart';
 import '../../../config/app_strings.dart';
 import '../../../config/app_typography.dart';
+import '../../../core/domain/relative_time_formatter.dart';
 import '../../../core/models/monitoring_station.dart';
 import '../../../core/widgets/floating_surface.dart';
+import '../../../core/widgets/relative_time_builder.dart';
 import '../../../data/repositories/station_repository.dart';
 
 /// Material 3 floating sheet displaying monitoring point water level,
@@ -34,12 +36,6 @@ class StationBottomSheet extends ConsumerWidget {
         : isStale
             ? c.stale
             : condition?.colorFor(c) ?? c.unavailable;
-
-    final historySubtitle = isStale
-        ? 'Stale reading · Tap to inspect trends'
-        : lastUpdated != null
-            ? 'Updated ${_formatRelativeTime(lastUpdated)} ago'
-            : 'Tap to inspect trends';
 
     void openHistory() {
       ref.read(selectedStationIdProvider.notifier).state = station.id;
@@ -192,23 +188,49 @@ class StationBottomSheet extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(height: 4.0),
-                        Text(
-                          isStale
-                              ? AppStrings.staleNotice.replaceAll(
-                                  '{time}',
-                                  _formatRelativeTime(lastUpdated),
-                                )
-                              : historySubtitle,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.labelSmall.copyWith(
-                            fontSize: 11.0,
-                            color: isStale ? c.caution : c.onSurfaceVariant,
-                            fontWeight:
-                                isStale ? FontWeight.w600 : FontWeight.w500,
-                            height: 1.25,
+                        if (lastUpdated == null)
+                          Text(
+                            'Tap to inspect trends',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.labelSmall.copyWith(
+                              fontSize: 11.0,
+                              color: c.onSurfaceVariant,
+                              fontWeight: FontWeight.w500,
+                              height: 1.25,
+                            ),
+                          )
+                        else
+                          RelativeTimeBuilder(
+                            timestamp: lastUpdated,
+                            builder: (context, now) {
+                              final subtitle = isStale
+                                  ? AppStrings.staleNotice.replaceAll(
+                                      '{time}',
+                                      formatRelativeAge(
+                                        lastUpdated,
+                                        isStale: true,
+                                        includeAgo: false,
+                                        now: now,
+                                      ),
+                                    )
+                                  : 'Updated ${formatRelativeAge(lastUpdated, isStale: false, now: now)}';
+                              return Text(
+                                subtitle,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.labelSmall.copyWith(
+                                  fontSize: 11.0,
+                                  color:
+                                      isStale ? c.caution : c.onSurfaceVariant,
+                                  fontWeight: isStale
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
+                                  height: 1.25,
+                                ),
+                              );
+                            },
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -228,10 +250,14 @@ class StationBottomSheet extends ConsumerWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
-                      AppStrings.actionViewHistory,
-                      style: AppTypography.labelLarge.copyWith(
-                        color: c.onPrimary,
+                    Flexible(
+                      child: Text(
+                        AppStrings.actionViewHistory,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.labelLarge.copyWith(
+                          color: c.onPrimary,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 6.0),
@@ -248,14 +274,6 @@ class StationBottomSheet extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  String _formatRelativeTime(DateTime time) {
-    final diff = DateTime.now().difference(time);
-    if (diff.inMinutes < 1) return 'Just now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m';
-    if (diff.inHours < 24) return '${diff.inHours}h ${diff.inMinutes % 60}m';
-    return '${diff.inDays}d';
   }
 
   IconData _trendIcon(String trend) {
