@@ -80,15 +80,11 @@ class WaterLevelChart extends StatelessWidget {
       return FlSpot(e.key.toDouble(), e.value.waterLevelCm);
     }).toList();
 
-    final maxRecorded =
-        readings.map((r) => r.waterLevelCm).reduce((a, b) => a > b ? a : b);
     final dangerThreshold = station.dangerThresholdCm;
     final cautionThreshold = station.cautionThresholdCm;
-    final referenceMax =
-        dangerThreshold != null && dangerThreshold > maxRecorded
-            ? dangerThreshold
-            : maxRecorded;
-    final maxY = (referenceMax + 15).clamp(40.0, 160.0);
+    // Firmware and Firebase readings top out at 30 cm, so the axis is a hard
+    // 30 cm cap. A taller plot keeps the 5 cm and 10 cm thresholds apart.
+    const double maxY = 30.0;
 
     return LineChart(
       LineChartData(
@@ -110,7 +106,7 @@ class WaterLevelChart extends StatelessWidget {
         gridData: FlGridData(
           show: true,
           drawVerticalLine: false,
-          horizontalInterval: 20,
+          horizontalInterval: 15,
           getDrawingHorizontalLine: (value) => FlLine(
             color: c.outlineVariant.withValues(alpha: 0.5),
             strokeWidth: 1,
@@ -128,7 +124,7 @@ class WaterLevelChart extends StatelessWidget {
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 44,
-              interval: 20,
+              interval: 15,
               getTitlesWidget: (value, meta) {
                 return Text(
                   '${value.toInt()} cm',
