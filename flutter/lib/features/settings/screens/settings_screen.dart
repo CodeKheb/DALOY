@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../config/app_colors.dart';
 import '../../../config/app_sizes.dart';
 import '../../../config/app_strings.dart';
-import '../../../config/app_theme.dart';
 import '../../../config/app_typography.dart';
+import '../../../config/theme_mode_store.dart';
 
 /// Material 3 Settings screen hosting appearance (Dark Mode toggle), system
 /// configuration metadata, and entry to About DALOY.
@@ -19,10 +20,7 @@ class SettingsScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: c.surface,
-      appBar: AppBar(
-        title: const Text('Settings'),
-        elevation: 0,
-      ),
+      appBar: AppBar(title: const Text('Settings'), elevation: 0),
       body: ListView(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSizes.screenMargin,
@@ -62,7 +60,7 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
               subtitle: Text(
-                'Follows system by default',
+                'Default is Light. Saved on this device.',
                 style: AppTypography.bodyMedium.copyWith(
                   fontSize: 12.5,
                   color: c.onSurfaceVariant,
@@ -70,8 +68,9 @@ class SettingsScreen extends ConsumerWidget {
               ),
               value: isDark,
               onChanged: (value) {
-                ref.read(themeModeProvider.notifier).state =
-                    value ? ThemeMode.dark : ThemeMode.light;
+                ref
+                    .read(themeModeProvider.notifier)
+                    .setMode(value ? ThemeMode.dark : ThemeMode.light);
               },
             ),
           ),
@@ -208,9 +207,7 @@ class SettingsScreen extends ConsumerWidget {
                 const SizedBox(height: 4.0),
                 Text(
                   'Research Project Prototype',
-                  style: AppTypography.labelSmall.copyWith(
-                    color: c.textMuted,
-                  ),
+                  style: AppTypography.labelSmall.copyWith(color: c.textMuted),
                 ),
               ],
             ),

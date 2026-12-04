@@ -3,11 +3,13 @@ import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
 import 'app/startup_error_app.dart';
 import 'config/env.dart';
 import 'config/firebase_config.dart';
+import 'config/theme_mode_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,7 +19,8 @@ Future<void> main() async {
   } catch (_) {
     runApp(
       const StartupErrorApp(
-        message: 'The .env configuration asset is missing or unreadable. '
+        message:
+            'The .env configuration asset is missing or unreadable. '
             'Copy .env.example to .env and fill in the Firebase values.',
       ),
     );
@@ -40,7 +43,8 @@ Future<void> main() async {
     } catch (_) {
       runApp(
         const StartupErrorApp(
-          message: 'Firebase could not be initialized. Check the Firebase '
+          message:
+              'Firebase could not be initialized. Check the Firebase '
               'project values in .env and the network connection.',
         ),
       );
@@ -48,6 +52,15 @@ Future<void> main() async {
     }
   }
 
+  // Always start in Light mode unless this device previously opted into
+  // Dark mode through Settings.
+  ThemeModeStore themeModeStore;
+  try {
+    themeModeStore = ThemeModeStore(await SharedPreferences.getInstance());
+  } catch (_) {
+    themeModeStore = const ThemeModeStore.inMemory();
+  }
+
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  runApp(const DaloyApp());
+  runApp(DaloyApp(themeModeStore: themeModeStore));
 }

@@ -1,17 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/legacy.dart';
+
 import 'app_colors.dart';
 import 'app_sizes.dart';
 import 'app_typography.dart';
-
-/// User-selectable appearance mode, defaulting to the OS system setting.
-final themeModeProvider = StateProvider<ThemeMode>((ref) => ThemeMode.system);
 
 /// Centralized Material 3 (Material You) Light and Dark themes for DALOY.
 class AppTheme {
   AppTheme._();
 
-  static ThemeData get lightTheme => _build(DaloyColors.light, Brightness.light);
+  static ThemeData get lightTheme =>
+      _build(DaloyColors.light, Brightness.light);
   static ThemeData get darkTheme => _build(DaloyColors.dark, Brightness.dark);
 
   static ThemeData _build(DaloyColors c, Brightness brightness) {
@@ -50,16 +48,19 @@ class AppTheme {
       extensions: [c],
       textTheme: TextTheme(
         displayLarge: AppTypography.displayLarge.copyWith(color: c.onSurface),
-        headlineMedium:
-            AppTypography.headlineMedium.copyWith(color: c.onSurface),
+        headlineMedium: AppTypography.headlineMedium.copyWith(
+          color: c.onSurface,
+        ),
         titleLarge: AppTypography.titleLarge.copyWith(color: c.onSurface),
         titleMedium: AppTypography.titleMedium.copyWith(color: c.onSurface),
         bodyLarge: AppTypography.bodyLarge.copyWith(color: c.onSurfaceVariant),
-        bodyMedium:
-            AppTypography.bodyMedium.copyWith(color: c.onSurfaceVariant),
+        bodyMedium: AppTypography.bodyMedium.copyWith(
+          color: c.onSurfaceVariant,
+        ),
         labelLarge: AppTypography.labelLarge.copyWith(color: c.onSurface),
-        labelMedium:
-            AppTypography.labelMedium.copyWith(color: c.onSurfaceVariant),
+        labelMedium: AppTypography.labelMedium.copyWith(
+          color: c.onSurfaceVariant,
+        ),
         labelSmall: AppTypography.labelSmall.copyWith(color: c.textMuted),
       ),
       appBarTheme: AppBarTheme(
@@ -119,9 +120,7 @@ class AppTheme {
             }
             return c.onSurfaceVariant;
           }),
-          side: WidgetStatePropertyAll(
-            BorderSide(color: c.outlineVariant),
-          ),
+          side: WidgetStatePropertyAll(BorderSide(color: c.outlineVariant)),
           textStyle: const WidgetStatePropertyAll(AppTypography.labelMedium),
         ),
       ),

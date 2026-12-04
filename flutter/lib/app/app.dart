@@ -1,16 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../config/app_strings.dart';
 import '../config/app_theme.dart';
+import '../config/theme_mode_store.dart';
 import 'router.dart';
 
 /// Root Application Widget for DALOY.
 class DaloyApp extends StatelessWidget {
-  const DaloyApp({super.key});
+  /// Device-backed theme preference supplied by `main.dart`.
+  final ThemeModeStore? themeModeStore;
+
+  const DaloyApp({super.key, this.themeModeStore});
 
   @override
   Widget build(BuildContext context) {
-    return const ProviderScope(child: _DaloyMaterialApp());
+    return ProviderScope(
+      overrides: [
+        if (themeModeStore != null)
+          themeModeStoreProvider.overrideWithValue(themeModeStore!),
+      ],
+      child: const _DaloyMaterialApp(),
+    );
   }
 }
 
@@ -30,9 +41,8 @@ class _DaloyMaterialApp extends ConsumerWidget {
       routerConfig: appRouter,
       builder: (context, child) {
         return MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            textScaler: TextScaler.noScaling,
-          ),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.noScaling),
           child: child!,
         );
       },
