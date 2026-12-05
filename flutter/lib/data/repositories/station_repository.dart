@@ -99,11 +99,13 @@ Future<void> _ensureAuthorized(Ref ref) async {
 /// data never touches Firebase Auth.
 final stationsProvider = StreamProvider<List<MonitoringStation>>((ref) {
   final repository = ref.watch(stationRepositoryProvider);
-  if (_usesMockData) return repository.watchStations();
+  if (_usesMockData) {
+    return repository.watchStations().map(sortMonitoringStations);
+  }
 
   return (() async* {
     await _ensureAuthorized(ref);
-    yield* repository.watchStations();
+    yield* repository.watchStations().map(sortMonitoringStations);
   })();
 });
 

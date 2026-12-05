@@ -5,6 +5,7 @@ import '../../../config/app_sizes.dart';
 import '../../../config/app_strings.dart';
 import '../../../config/app_typography.dart';
 import '../../../core/domain/relative_time_formatter.dart';
+import '../../../core/domain/station_mapper.dart';
 import '../../../core/models/monitoring_station.dart';
 import '../../../core/widgets/floating_island_dock.dart';
 import '../../../core/widgets/offline_banner.dart';
@@ -45,7 +46,8 @@ class HistoryScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
-                data: (stations) {
+                data: (rawStations) {
+                  final stations = sortMonitoringStations(rawStations);
                   return ListView.builder(
                     padding: EdgeInsets.fromLTRB(
                       AppSizes.screenMargin,

@@ -6,6 +6,7 @@ import '../../../../config/app_sizes.dart';
 import '../../../../config/app_strings.dart';
 import '../../../../config/app_typography.dart';
 import '../../../../core/domain/relative_time_formatter.dart';
+import '../../../../core/domain/station_mapper.dart';
 import '../../../../core/models/monitoring_station.dart';
 import '../../../../core/models/road_condition.dart';
 import '../../../../core/widgets/relative_time_builder.dart';
@@ -69,7 +70,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             style: AppTypography.bodyMedium.copyWith(color: c.onSurfaceVariant),
           ),
         ),
-        data: (stations) {
+        data: (rawStations) {
+          final stations = sortMonitoringStations(rawStations);
           final filtered = _filteredStations(stations);
 
           // --- Status counts (stale and unavailable are not passability statuses) ---

@@ -64,17 +64,17 @@ class FirebaseStationRepository implements StationRepository {
       final parsedPoints = points;
       if (stopped || parsedPoints == null || controller.isClosed) return;
       controller.add(
-        parsedPoints.values
-            .map(
-              (point) => mapStationToDomain(
-                point: point,
-                latestReading: latestReadings[point.pointId],
-                thresholds: thresholds,
-                freshnessWindowSeconds: _freshnessWindowSeconds,
-                now: _clock(),
-              ),
-            )
-            .toList(growable: false),
+        sortMonitoringStations(
+          parsedPoints.values.map(
+            (point) => mapStationToDomain(
+              point: point,
+              latestReading: latestReadings[point.pointId],
+              thresholds: thresholds,
+              freshnessWindowSeconds: _freshnessWindowSeconds,
+              now: _clock(),
+            ),
+          ),
+        ),
       );
     }
 

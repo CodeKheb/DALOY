@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 
+import '../../core/domain/station_mapper.dart';
 import '../dtos/account_role_dto.dart';
 import '../dtos/dto_contract.dart';
 import '../dtos/historical_readings_dtos.dart';
@@ -80,8 +81,10 @@ class FirebaseReadPath {
     if (value == null) return const {};
 
     final map = requireMap(value, 'monitoringPoints');
+    final entries = map.entries.toList()
+      ..sort((a, b) => compareNaturalStrings(a.key, b.key));
     return {
-      for (final entry in map.entries)
+      for (final entry in entries)
         entry.key: MonitoringPointDto.fromMap(entry.key, entry.value),
     };
   }

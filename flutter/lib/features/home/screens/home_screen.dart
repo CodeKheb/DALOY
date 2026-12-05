@@ -5,6 +5,7 @@ import '../../../config/app_colors.dart';
 import '../../../config/app_sizes.dart';
 import '../../../config/app_strings.dart';
 import '../../../config/app_typography.dart';
+import '../../../core/domain/station_mapper.dart';
 import '../../../core/widgets/floating_island_dock.dart';
 import '../../../core/widgets/offline_banner.dart';
 import '../../../data/repositories/station_repository.dart';
@@ -70,7 +71,8 @@ class HomeScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
-                data: (stations) {
+                data: (rawStations) {
+                  final stations = sortMonitoringStations(rawStations);
                   return RefreshIndicator(
                     color: c.primary,
                     onRefresh: () async {
