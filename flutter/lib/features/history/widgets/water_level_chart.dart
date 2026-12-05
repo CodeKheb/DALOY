@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import '../../../config/app_colors.dart';
@@ -7,9 +9,60 @@ import '../../../core/domain/history_range.dart';
 import '../../../core/models/monitoring_station.dart';
 import '../../../core/models/water_reading.dart';
 
+/// Computes how many bottom-axis timestamp labels fit cleanly inside
+/// [plotWidth] at the given [textScaleFactor] without overlapping.
+int computeMaxBottomLabels({
+  required double plotWidth,
+  required double textScaleFactor,
+}) {
+  final effectiveScale = textScaleFactor < 1.0 ? 1.0 : textScaleFactor;
+  final minIntervalPx = 76.0 * effectiveScale;
+  final maxIntervals = (plotWidth / minIntervalPx).floor().clamp(1, 4);
+  return maxIntervals + 1;
+}
+
+/// Computes an integer index stride for the bottom X-axis so large datasets
+/// (e.g. 200–1000 readings from 5-second broadcasts) never crowd labels.
+int computeBottomAxisStep({
+  required int readingCount,
+  required int maxLabels,
+}) {
+  if (readingCount <= 1 || maxLabels <= 1) return 1;
+  final lastIndex = readingCount - 1;
+  final intervals = maxLabels - 1;
+  final step = (lastIndex / intervals).ceil();
+  return step < 1 ? 1 : step;
+}
+
+/// Returns whether a bottom-axis tick at [value] should render a timestamp.
+///
+/// Always keeps the first (`0`) and last (`readingCount - 1`) labels, while
+/// suppressing the penultimate regular tick when it sits too close to the
+/// trailing boundary label.
+bool shouldShowBottomAxisLabel({
+  required double value,
+  required int readingCount,
+  required int step,
+}) {
+  if (readingCount <= 0) return false;
+  if ((value - value.roundToDouble()).abs() > 1e-6) return false;
+  final idx = value.round();
+  if (idx < 0 || idx >= readingCount) return false;
+  if (readingCount == 1) return idx == 0;
+
+  final lastIndex = readingCount - 1;
+  if (idx == lastIndex) return true;
+  if (idx % step != 0) return false;
+
+  final minGapToLast = (step * 0.6).ceil();
+  return (lastIndex - idx) >= minGapToLast;
+}
+
 /// Interactive FlChart line chart for water level trend history with an M3
 /// segmented time-range selector (`24h / 7d / 30d`).
 class WaterLevelChart extends StatelessWidget {
+  static const double _leftReservedSize = 44.0;
+
   final MonitoringStation station;
   final List<WaterReading> readings;
   final HistoryRange selectedRange;
@@ -26,6 +79,7 @@ class WaterLevelChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.daloyColors;
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
 
     return Card(
       margin: const EdgeInsets.only(bottom: AppSizes.spaceLg),
@@ -67,7 +121,19 @@ class WaterLevelChart extends StatelessWidget {
                         ),
                       ),
                     )
-                  : _buildLineChart(c),
+                  : LayoutBuilder(
+                      builder: (context, constraints) {
+                        final plotWidth = math.max(
+                          0.0,
+                          constraints.maxWidth - _leftReservedSize,
+                        );
+                        final maxLabels = computeMaxBottomLabels(
+                          plotWidth: plotWidth,
+                          textScaleFactor: textScale,
+                        );
+                        return _buildLineChart(c, maxLabels: maxLabels);
+                      },
+                    ),
             ),
           ],
         ),
@@ -75,10 +141,14 @@ class WaterLevelChart extends StatelessWidget {
     );
   }
 
-  Widget _buildLineChart(DaloyColors c) {
+  Widget _buildLineChart(DaloyColors c, {required int maxLabels}) {
     final spots = readings.asMap().entries.map((e) {
       return FlSpot(e.key.toDouble(), e.value.waterLevelCm);
     }).toList();
+    final bottomStep = computeBottomAxisStep(
+      readingCount: readings.length,
+      maxLabels: maxLabels,
+    );
 
     final dangerThreshold = station.dangerThresholdCm;
     final cautionThreshold = station.cautionThresholdCm;
@@ -123,7 +193,7 @@ class WaterLevelChart extends StatelessWidget {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 44,
+              reservedSize: _leftReservedSize,
               interval: 15,
               getTitlesWidget: (value, meta) {
                 return Text(
@@ -140,23 +210,34 @@ class WaterLevelChart extends StatelessWidget {
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 26,
-              interval: (spots.length / 4).clamp(1.0, 10.0),
+              interval: bottomStep.toDouble(),
               getTitlesWidget: (value, meta) {
-                final idx = value.toInt();
-                if (idx >= 0 && idx < readings.length) {
-                  final time = readings[idx].timestamp;
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 6.0),
-                    child: Text(
-                      formatHistoryTimestamp(time, selectedRange),
-                      style: AppTypography.labelSmall.copyWith(
-                        fontSize: 10,
-                        color: c.onSurfaceVariant,
-                      ),
-                    ),
-                  );
+                if (!shouldShowBottomAxisLabel(
+                  value: value,
+                  readingCount: readings.length,
+                  step: bottomStep,
+                )) {
+                  return const SizedBox.shrink();
                 }
-                return const SizedBox.shrink();
+                final idx = value.round();
+                final time = readings[idx].timestamp;
+                return SideTitleWidget(
+                  meta: meta,
+                  space: 6.0,
+                  fitInside: SideTitleFitInsideData.fromTitleMeta(
+                    meta,
+                    distanceFromEdge: 0,
+                  ),
+                  child: Text(
+                    formatHistoryTimestamp(time, selectedRange),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: AppTypography.labelSmall.copyWith(
+                      fontSize: 10,
+                      color: c.onSurfaceVariant,
+                    ),
+                  ),
+                );
               },
             ),
           ),
@@ -214,6 +295,7 @@ class WaterLevelChart extends StatelessWidget {
             spots: spots,
             isCurved: true,
             curveSmoothness: 0.35,
+            preventCurveOverShooting: true,
             color: c.primary,
             barWidth: 3.0,
             isStrokeCapRound: true,

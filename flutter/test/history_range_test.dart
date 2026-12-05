@@ -6,6 +6,8 @@ import 'package:daloy/core/models/road_condition.dart';
 import 'package:daloy/core/models/water_reading.dart';
 import 'package:daloy/data/repositories/station_repository.dart';
 import 'package:daloy/features/history/screens/station_history_detail_screen.dart';
+import 'package:daloy/features/history/widgets/water_level_chart.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -283,5 +285,108 @@ void main() {
       expect(find.text('11.0 cm'), findsOneWidget);
       expect(find.text('+2.5 cm/h'), findsOneWidget);
     });
+  });
+
+  group('WaterLevelChart bottom-axis timestamp spacing', () {
+    test('computeBottomAxisStep and shouldShowBottomAxisLabel cap dense logs',
+        () {
+      for (final count in [1, 2, 3, 4, 5, 6, 8, 18, 200, 500, 1000]) {
+        for (final maxLabels in [2, 3, 4, 5]) {
+          final step = computeBottomAxisStep(
+            readingCount: count,
+            maxLabels: maxLabels,
+          );
+          final shown = <int>[];
+          for (var i = 0; i < count; i++) {
+            if (shouldShowBottomAxisLabel(
+              value: i.toDouble(),
+              readingCount: count,
+              step: step,
+            )) {
+              shown.add(i);
+            }
+          }
+
+          expect(shown, isNotEmpty);
+          expect(shown.first, 0);
+          expect(shown.last, count - 1);
+          expect(shown.length, lessThanOrEqualTo(maxLabels));
+
+          if (shown.length >= 2 && count > maxLabels) {
+            final minGap = (step * 0.6).ceil();
+            for (var i = 1; i < shown.length; i++) {
+              expect(
+                shown[i] - shown[i - 1],
+                greaterThanOrEqualTo(minGap),
+                reason:
+                    'Gap too small for count=$count maxLabels=$maxLabels shown=$shown',
+              );
+            }
+          }
+        }
+      }
+    });
+
+    testWidgets(
+      '200 readings at 5-second intervals render non-overlapping X-axis timestamps',
+      (tester) async {
+        final start = DateTime(2026, 12, 5, 15, 9, 0);
+        final denseReadings = List<WaterReading>.generate(
+          200,
+          (i) => WaterReading(
+            timestamp: start.add(Duration(seconds: i * 5)),
+            waterLevelCm: (i % 25).toDouble(),
+          ),
+        );
+
+        for (final width in [320.0, 360.0, 390.0]) {
+          tester.view.physicalSize = Size(width, 600);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(() {
+            tester.view.resetPhysicalSize();
+            tester.view.resetDevicePixelRatio();
+          });
+
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: Scaffold(
+                body: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: WaterLevelChart(
+                    station: _station(),
+                    readings: denseReadings,
+                    selectedRange: HistoryRange.last24Hours,
+                    onRangeChanged: (_) {},
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          final labelFinder = find.descendant(
+            of: find.byType(SideTitleWidget),
+            matching: find.byType(Text),
+          );
+          final labelElements = labelFinder.evaluate().toList();
+          expect(labelElements.length, inInclusiveRange(2, 4));
+
+          final rects = labelElements
+              .map((el) => tester.getRect(find.byElementPredicate((e) => e == el)))
+              .toList()
+            ..sort((a, b) => a.left.compareTo(b.left));
+
+          for (var i = 1; i < rects.length; i++) {
+            expect(
+              rects[i - 1].right,
+              lessThan(rects[i].left),
+              reason:
+                  'Bottom timestamps overlapped at width=$width: ${rects[i - 1]} vs ${rects[i]}',
+            );
+          }
+        }
+      },
+    );
   });
 }
