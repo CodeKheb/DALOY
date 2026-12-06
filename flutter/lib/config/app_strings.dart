@@ -26,7 +26,12 @@ class AppStrings {
       '• Research Team:\n'
       '  - Navarro, Sofia Gavreel L.\n'
       '  - Panganiban, Anica Morell P.\n'
-      '  - Servera, Charmelle B.';
+      '  - Servera, Charmelle B.\n\n'
+      '• Development Team:\n'
+      '  - Santeno, Josh Ryle R.\n'
+      '  - Tulio, Wren Daniel C.\n'
+      '  - Buenaventura, Kherbin Clloyde B.';
+
 
   static const String researchAdviser = 'Dela Cruz, Mary Vi';
   static const String researchInstitution = 'Balanga City National Science High School';
