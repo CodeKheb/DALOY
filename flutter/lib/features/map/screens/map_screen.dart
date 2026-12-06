@@ -1241,10 +1241,10 @@ class _MapScreenState extends ConsumerState<MapScreen>
                               ),
                               child: Center(
                                 child: Icon(
-                                  Icons.water_drop_rounded,
-                                  color: c.onPrimaryContainer,
-                                  size: 16.0,
-                                ),
+                                Icons.water_drop_rounded,
+                                color: c.onPrimaryContainer,
+                                size: 16.0,
+                              ),
                               ),
                             ),
                             const SizedBox(width: AppSizes.spaceSm),

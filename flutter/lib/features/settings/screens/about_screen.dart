@@ -58,13 +58,6 @@ class AboutScreen extends StatelessWidget {
                         color: c.onSurface,
                       ),
                     ),
-                    const SizedBox(height: AppSizes.spaceSm),
-                    Text(
-                      'Acronym: ${AppStrings.researchAcronym} (Filipino for "Flow")',
-                      style: AppTypography.labelMedium.copyWith(
-                        color: c.primary,
-                      ),
-                    ),
                   ],
                 ),
               ),

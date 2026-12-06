@@ -4,18 +4,18 @@ class AppStrings {
 
   // --- App Branding ---
   static const String appName = 'DALOY';
-  static const String appTagline = 'Flood Monitoring & Road Passability';
-  static const String appVersion = 'v1.0.0+1';
+  static const String appTagline = 'Disaster-Aware Location and Open-Road Yielding System';
+  static const String appVersion = 'v1.0.0';
 
   // --- Academic Research Documentation ---
   static const String researchTitle =
-      'Development of a Sensor-Based Flood Monitoring App and Road Passability Advisory System';
+      'DALOY (Disaster-Aware Location and Open-Road Yielding System)';
   static const String researchAcronym = 'DALOY';
   static const String researchPurpose =
-      'DALOY is a real-time civic-tech advisory platform engineered to monitor water levels across critical road crossings and provide immediate, vehicle-specific road passability advisories during flood events.';
+      'DALOY (Disaster-Aware Location and Open-Road Yielding System) helps you know which flooded roads in Balanga City are safe to travel. Water level sensors on flood-prone roads send live readings to the app, which shows each road\'s status as Safe, Caution, or Not Passable. You can compare roads at a glance and pick the safest route before you go.';
   
   static const String researchBackground =
-      'Flooding frequently impacts transportation corridors, stranding motorists and endangering commuters. By integrating Internet-of-Things (IoT) water-level sensors with a public mobile advisory system, DALOY bridges the gap between raw hydrological telemetry and actionable transit decisions.';
+      'Flooding is a common problem in Balanga City, Bataan, especially in areas like Sibacan. When roads flood, it\'s hard to tell which ones are still safe to pass, and most flood alerts only show water levels or send SMS messages without saying what that means for travel.\n\nDALOY (Disaster-Aware Location and Open-Road Yielding System) was made to solve this. Water level sensors placed on flood-prone roads send live readings to the app, which turns them into a clear status: Safe, Caution, or Not Passable. Because it covers several roads at once, you can compare them and choose the safest route before you travel.';
 
   static const String researchScope =
       '• Monitored Corridors: Initial deployment covering selected vulnerable bridges and road crossings.\n'
@@ -23,13 +23,13 @@ class AppStrings {
       '• Passability Scope: Categorized for light vehicles (sedans, motorcycles) vs heavy vehicles (buses, trucks). Official civil road closure authority remains with local government agencies.';
 
   static const String researchTeam =
-      '• Lead Researchers & Developers:\n'
-      '  - [Developer / Researcher 1 Name]\n'
+      '• Research Team:\n'
+      '  - Navarro, Sofia Gavreel L.\n'
       '  - [Developer / Researcher 2 Name]\n'
       '  - [Developer / Researcher 3 Name]';
 
-  static const String researchAdviser = '[Adviser Name, Title / Credentials]';
-  static const String researchInstitution = '[Department / College / University Name]';
+  static const String researchAdviser = 'Dela Cruz, Mary Vi';
+  static const String researchInstitution = 'Balanga City National Science High School';
 
   // --- Navigation Labels ---
   static const String navMap = 'Map';
