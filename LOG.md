@@ -37,7 +37,7 @@ WHAT TO WRITE AND WHAT TO LEAVE OUT
 DALOY — Development Progress Log
 
 Project: Development of a Sensor-Based Flood Monitoring App and Road Passability Advisory System
-Coverage: November 18–December 2, 2026
+Coverage: November 18–December 6, 2026
 
 
 November 18, 2026
@@ -103,3 +103,23 @@ Card shadow opacity and elevation were adjusted to give the interface better vis
 December 2, 2026
 
 Offline basemap support was built for the Flutter application by bundling tiered Balanga and Sibacan map tiles, introducing a hybrid bundled-and-cached tile provider, and mounting the map in parallel with sensor synchronization so startup stays responsive. Tests were added to verify bundled tile bounds, hybrid provider behavior, and map startup. Horizontal layout overflows on narrow Android screens were also resolved across the monitoring station card, history cards, analytics statistics strip, map station sheet, search summary, about page, and status badges, backed by a narrow-screen widget test suite to guard against future layout regressions.
+
+
+December 3, 2026
+
+The history screen gained a 24-hour, 7-day, and 30-day range selector with peak level and trend rate statistics. The freshness window was reworked to be expressed in seconds, and a background timer was added so readings are re-evaluated as they go stale. Relative timestamps now tick on their own while the card's peak label was removed, keeping the status cards uncluttered.
+
+
+December 4, 2026
+
+The analytics chart was capped at a maximum of 30 cm so the readings stay readable. Light mode became the default theme and the chosen theme mode is now remembered between launches. On the firmware side, an external status LED was added to indicate the result of each Firebase publish.
+
+
+December 5, 2026
+
+Overlapping X-axis timestamps on dense analytics charts were fixed, and monitoring points are now sorted in natural 1, 2, 3 order across the screens.
+
+
+December 6, 2026
+
+The DALOY logo was applied throughout as the Android adaptive launcher icon and the iOS app icon, and the application name was updated in the labels and manifest. The About page was trimmed, placeholder research-team entries were replaced with the actual team, and the build is now presented as a release with the settings labels cleaned up to match.
