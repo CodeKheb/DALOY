@@ -137,7 +137,7 @@ class SettingsScreen extends ConsumerWidget {
                 ListTile(
                   title: const Text('Data Mode'),
                   subtitle: Text(
-                    'Decoupled Mock Repository (ESP32/Firebase Ready)',
+                    'ESP32/Firebase Ready',
                     style: AppTypography.bodyMedium.copyWith(
                       fontSize: 12.5,
                       color: c.onSurfaceVariant,
@@ -153,7 +153,7 @@ class SettingsScreen extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(8.0),
                     ),
                     child: Text(
-                      'Mock Stage',
+                      'Release',
                       style: AppTypography.labelSmall.copyWith(
                         fontSize: 11.0,
                         fontWeight: FontWeight.bold,
@@ -206,7 +206,7 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 4.0),
                 Text(
-                  'Research Project Prototype',
+                  'Balanga Science High School Research Project',
                   style: AppTypography.labelSmall.copyWith(color: c.textMuted),
                 ),
               ],

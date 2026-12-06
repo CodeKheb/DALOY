@@ -174,7 +174,7 @@ class AboutScreen extends StatelessWidget {
                     _buildInfoRow(
                       c,
                       'Stage:',
-                      'Initial Flutter Frontend (Mock Telemetry Mode)',
+                      'Release',
                     ),
                     const SizedBox(height: AppSizes.spaceSm),
                     _buildInfoRow(
