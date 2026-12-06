@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DALOY — Simple System Flow &amp; Capstone Demo Guide</title>
+  <style>
+    :root {
+      --blue: #0369a1;
+      --blue-soft: #f0f9ff;
+      --blue-border: #bae6fd;
+      --teal: #0f766e;
+      --teal-soft: #f0fdfa;
+      --teal-border: #99f6e4;
+
+      --ink: #1e293b;
+      --body: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --bg: #f8fafc;
+      --white: #ffffff;
+
+      --safe: #15803d;
+      --safe-bg: #dcfce7;
+      --caution: #b45309;
+      --caution-bg: #fef3c7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --stale: #475569;
+      --stale-bg: #f1f5f9;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 28px 18px 64px;
+      background: var(--bg);
+      color: var(--body);
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      font-size: 15.5px;
+      line-height: 1.75;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* Top Download Bar (hidden in PDF / print) */
+    .toolbar {
+      max-width: 860px;
+      margin: 0 auto 18px;
+      padding: 12px 18px;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .toolbar-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn-primary, .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      text-decoration: none;
+      border-radius: 9px;
+      padding: 9px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--blue);
+      color: var(--white);
+      border: 1px solid var(--blue);
+    }
+
+    .btn-primary:hover {
+      background: #075985;
+    }
+
+    .btn-secondary {
+      background: var(--white);
+      color: var(--ink);
+      border: 1px solid #cbd5e1;
+    }
+
+    .btn-secondary:hover {
+      background: #f1f5f9;
+    }
+
+    /* Main Document Sheet */
+    .sheet {
+      max-width: 860px;
+      margin: 0 auto;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 46px 52px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+    }
+
+    /* Cover Banner */
+    .cover {
+      background: linear-gradient(135deg, #f0f9ff 0%, #f0fdfa 100%);
+      border: 1px solid var(--blue-border);
+      border-radius: 14px;
+      padding: 28px 30px;
+      margin-bottom: 36px;
+    }
+
+    .pill-label {
+      display: inline-block;
+      background: var(--blue);
+      color: var(--white);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .cover h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      line-height: 1.25;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    .cover-sub {
+      margin: 0 0 20px;
+      font-size: 15.5px;
+      color: var(--muted);
+    }
+
+    .meta-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px 24px;
+      padding-top: 16px;
+      border-top: 1px solid #d5ebf8;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .meta-row strong {
+      color: var(--ink);
+    }
+
+    /* Section Headings */
+    h2 {
+      margin: 40px 0 16px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--blue-soft);
+      color: var(--blue);
+      font-size: 21px;
+      line-height: 1.3;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+
+    h3 {
+      margin: 26px 0 12px;
+      color: var(--ink);
+      font-size: 16.5px;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+
+    p {
+      margin: 0 0 14px;
+    }
+
+    /* Spacious Bullet Lists */
+    ul.clean-list {
+      margin: 0 0 16px;
+      padding-left: 22px;
+    }
+
+    ul.clean-list li {
+      margin-bottom: 9px;
+    }
+
+    ul.clean-list li:last-child {
+      margin-bottom: 0;
+    }
+
+    /* 4-Step Overview Cards */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin: 20px 0 24px;
+    }
+
+    .step-card {
+      background: #fafdff;
+      border: 1px solid var(--blue-border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      break-inside: avoid;
+    }
+
+    .step-tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--blue);
+      margin-bottom: 4px;
+    }
+
+    .step-card h4 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      color: var(--ink);
+    }
+
+    .step-card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* Tool Cards (Replaces cramped table) */
+    .tools-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin: 18px 0 22px;
+    }
+
+    .tool-card {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--blue);
+      border-radius: 10px;
+      padding: 16px 20px;
+      break-inside: avoid;
+    }
+
+    .tool-top {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .tool-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .tool-role {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--blue);
+      background: var(--blue-soft);
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    /* Callouts */
+    .tip-box, .note-box {
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin: 20px 0;
+      font-size: 14.5px;
+      break-inside: avoid;
+    }
+
+    .tip-box {
+      background: var(--teal-soft);
+      border: 1px solid var(--teal-border);
+    }
+
+    .note-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+    }
+
+    .tip-box strong, .note-box strong {
+      color: var(--ink);
+    }
+
+    /* Visual Figures */
+    .visual-card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 22px;
+      margin: 22px 0 28px;
+      background: var(--white);
+      break-inside: avoid;
+    }
+
+    .visual-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--blue);
+      margin-bottom: 14px;
+    }
+
+    .visual-card svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .blueprint-box {
+      background: #141414;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+
+    .blueprint-box img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 6px;
+    }
+
+    /* Stage Cards */
+    .stage-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin: 18px 0 22px;
+      background: var(--white);
+      break-inside: avoid;
+    }
+
+    .stage-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .stage-badge {
+      background: var(--blue);
+      color: var(--white);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 7px;
+      white-space: nowrap;
+    }
+
+    .stage-name {
+      font-size: 16.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .formula {
+      background: var(--blue-soft);
+      border: 1px dashed var(--blue-border);
+      border-radius: 10px;
+      padding: 12px 18px;
+      text-align: center;
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 14px 0 12px;
+    }
+
+    /* Clean Spacious Status Table */
+    table.status-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      margin: 16px 0 18px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+      font-size: 14.5px;
+    }
+
+    table.status-table th {
+      background: #f8fafc;
+      color: var(--ink);
+      font-weight: 700;
+      text-align: left;
+      padding: 12px 15px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    table.status-table td {
+      padding: 12px 15px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+
+    table.status-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .b-safe { background: var(--safe-bg); color: var(--safe); }
+    .b-caution { background: var(--caution-bg); color: var(--caution); }
+    .b-danger { background: var(--danger-bg); color: var(--danger); }
+    .b-stale { background: var(--stale-bg); color: var(--stale); }
+
+    /* Demo Checklist */
+    .checklist {
+      list-style: none;
+      padding: 0;
+      margin: 14px 0 24px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px 16px;
+    }
+
+    .checklist li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: #fafdff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.5;
+      break-inside: avoid;
+    }
+
+    .box-icon {
+      width: 17px;
+      height: 17px;
+      min-width: 17px;
+      border: 2px solid var(--blue);
+      border-radius: 4px;
+      margin-top: 3px;
+    }
+
+    /* Demo Script Cards */
+    .script-card {
+      border: 1px solid var(--line);
+      border-left: 5px solid var(--teal);
+      border-radius: 12px;
+      padding: 18px 22px;
+      margin-bottom: 18px;
+      background: var(--white);
+      break-inside: avoid;
+    }
+
+    .script-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .script-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .time-pill {
+      background: var(--teal-soft);
+      color: var(--teal);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .do-line {
+      margin-bottom: 10px;
+      font-size: 14.5px;
+    }
+
+    .say-box {
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 12px 16px;
+      border-left: 3px solid #cbd5e1;
+      font-size: 14.5px;
+    }
+
+    .say-box ul {
+      margin: 6px 0 0;
+      padding-left: 20px;
+    }
+
+    .say-box li {
+      margin-bottom: 6px;
+      font-style: italic;
+      color: #334155;
+    }
+
+    .say-box li:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Q&A Cards */
+    .qa-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 14px;
+      background: var(--white);
+      break-inside: avoid;
+    }
+
+    .qa-q {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--blue);
+      margin-bottom: 8px;
+    }
+
+    /* Glossary */
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px 16px;
+      margin-top: 14px;
+    }
+
+    .gloss-card {
+      background: #fafcff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 15px;
+      font-size: 14px;
+      line-height: 1.55;
+      break-inside: avoid;
+    }
+
+    .gloss-card strong {
+      color: var(--blue);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    /* Credits Footer */
+    .credits {
+      margin-top: 32px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px 24px;
+      font-size: 13.5px;
+      color: var(--muted);
+      break-inside: avoid;
+    }
+
+    .credits strong {
+      color: var(--ink);
+    }
+
+    .page-break {
+      page-break-before: always;
+      break-before: page;
+    }
+
+    @media (max-width: 720px) {
+      .sheet { padding: 24px 20px; }
+      .meta-row, .steps-grid, .checklist, .glossary-grid, .credits {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @page {
+      size: A4;
+      margin: 15mm 16mm;
+    }
+
+    @media print {
+      body {
+        background: var(--white);
+        padding: 0;
+        font-size: 13px;
+        line-height: 1.58;
+      }
+      .toolbar {
+        display: none !important;
+      }
+      .sheet {
+        max-width: none;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        padding: 0;
+      }
+      h2 {
+        margin: 18px 0 12px;
+        padding-bottom: 7px;
+      }
+      .cover {
+        margin-bottom: 22px;
+      }
+      .tools-grid {
+        gap: 7px;
+        margin: 10px 0 10px;
+      }
+      .tool-card {
+        padding: 9px 15px;
+      }
+      .tool-top {
+        margin-bottom: 3px;
+      }
+      ul.clean-list {
+        margin-bottom: 6px;
+      }
+      ul.clean-list li {
+        margin-bottom: 3px;
+      }
+      .tip-box, .note-box {
+        padding: 10px 14px;
+        margin: 10px 0;
+      }
+      .visual-card {
+        padding: 13px 16px;
+        margin: 10px 0 12px;
+      }
+      .visual-label {
+        margin-bottom: 8px;
+      }
+      .blueprint-box {
+        padding: 8px;
+        margin-bottom: 8px;
+        text-align: center;
+      }
+      .blueprint-box img {
+        max-height: 210px;
+        width: auto;
+        max-width: 100%;
+        margin: 0 auto;
+      }
+      .script-card {
+        padding: 13px 18px;
+        margin-bottom: 12px;
+      }
+      .say-box {
+        padding: 9px 14px;
+      }
+      .qa-card {
+        padding: 12px 16px;
+        margin-bottom: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar with Direct PDF Download -->
+  <div class="toolbar">
+    <span><strong>DALOY Capstone Guide</strong> — Ready to read, print, or download as a PDF.</span>
+    <div class="toolbar-actions">
+      <a class="btn-primary" href="daloy-system-flow-guide.pdf" download="DALOY-System-Flow-Guide.pdf">
+        &#8681; Download PDF
+      </a>
+      <button class="btn-secondary" onclick="window.print()">
+        Print Page
+      </button>
+    </div>
+  </div>
+
+  <main class="sheet">
+
+    <!-- COVER -->
+    <header class="cover">
+      <div class="pill-label">Simple System Flow &amp; Demo Guide</div>
+      <h1>DALOY: Flood Monitoring &amp; Road Passability System</h1>
+      <p class="cover-sub">Disaster-Aware Location and Open-Road Yielding System</p>
+      <div class="meta-row">
+        <div><strong>Study Area:</strong> Sibacan, Balanga City, Bataan</div>
+        <div><strong>Prepared For:</strong> Grade 12 Research Team</div>
+        <div><strong>School:</strong> Balanga City National Science High School</div>
+        <div><strong>Use For:</strong> Capstone Defense &amp; Live Demo Walkthrough</div>
+      </div>
+    </header>
+
+    <!-- SECTION 1 -->
+    <section>
+      <h2>1. What Is DALOY? (The 30-Second Summary)</h2>
+      <p>
+        When heavy rain hits <strong>Sibacan, Balanga City</strong>, people often hear that an area is flooded—but they still do not know <strong>which specific roads are safe to cross</strong>. DALOY solves this in four easy steps:
+      </p>
+
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-tag">Step 1 • Measure</div>
+          <h4>Sensors Check Water Depth</h4>
+          <p>Small roadside sensors measure floodwater height (in cm) every 10 seconds using sound waves.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-tag">Step 2 • Send</div>
+          <h4>Data Goes to the Cloud</h4>
+          <p>Each sensor sends its live reading over Wi-Fi into a protected online database.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-tag">Step 3 • Decide</div>
+          <h4>App Classifies Each Road</h4>
+          <p>The mobile app turns the depth into a clear label: <strong>Safe</strong>, <strong>Caution</strong>, or <strong>Not Passable</strong>.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-tag">Step 4 • Guide</div>
+          <h4>Map &amp; Safer Detours</h4>
+          <p>Users view color-coded streets, flood history charts, and directions that avoid flooded roads.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2 -->
+    <section class="page-break">
+      <h2>2. The 7 Main Tools We Used (Plain English)</h2>
+      <p>For your defense, you do not need heavy coding terms—just know <strong>what each tool is</strong> and <strong>its one main job</strong>:</p>
+
+      <div class="tools-grid">
+        <div class="tool-card">
+          <div class="tool-top">
+            <span class="tool-name">HC-SR04 Ultrasonic Sensor</span>
+            <span class="tool-role">Water-Level Detector</span>
+          </div>
+          <ul class="clean-list">
+            <li>Sends down inaudible sound waves (like sonar) and measures how fast the echo bounces back.</li>
+            <li>Because it measures from above, the sensor <strong>never has to touch dirty floodwater</strong>.</li>
+          </ul>
+        </div>
+
+        <div class="tool-card">
+          <div class="tool-top">
+            <span class="tool-name">ESP32</span>
+            <span class="tool-role">Sensor Board / Mini-Brain</span>
+          </div>
+          <ul class="clean-list">
+            <li>A compact circuit board with built-in Wi-Fi wired to each water sensor.</li>
+            <li>Reads the sensor, calculates water depth, sends it to Firebase, and blinks a small indicator light.</li>
+          </ul>
+        </div>
+
+        <div class="tool-card">
+          <div class="tool-top">
+            <span class="tool-name">PlatformIO</span>
+            <span class="tool-role">ESP32 Programming Tool</span>
+          </div>
+          <ul class="clean-list">
+            <li>The computer software used to write, test, and upload ("flash") the program onto each ESP32 board.</li>
+          </ul>
+        </div>
+
+        <div class="tool-card">
+          <div class="tool-top">
+            <span class="tool-name">Firebase</span>
+            <span class="tool-role">Cloud Realtime Database</span>
+          </div>
+          <ul class="clean-list">
+            <li>Stores the newest water readings, past flood history, and road settings safely online.</li>
+            <li>Pushes live updates straight to phones within seconds—and blocks unauthorized edits.</li>
+          </ul>
+        </div>
+
+        <div class="tool-card">
+          <div class="tool-top">
+            <span class="tool-name">Flutter</span>
+            <span class="tool-role">Mobile App Framework</span>
+          </div>
+          <ul class="clean-list">
+            <li>Used to build the DALOY Android app (map, road list, history charts, and directions).</li>
+            <li>Decides road passability, checks whether readings are still fresh, and saves data for offline use.</li>
+          </ul>
+        </div>
+
+        <div class="tool-card">
+          <div class="tool-top">
+            <span class="tool-name">OpenStreetMap</span>
+            <span class="tool-role">Road Network Data</span>
+          </div>
+          <ul class="clean-list">
+            <li>Supplies the real street shapes and intersections of Sibacan, Balanga City.</li>
+            <li>Saved inside the app so DALOY can color-code flooded streets and calculate detours even offline.</li>
+          </ul>
+        </div>
+
+        <div class="tool-card">
+          <div class="tool-top">
+            <span class="tool-name">CARTO Basemap</span>
+            <span class="tool-role">Visual Map Background</span>
+          </div>
+          <ul class="clean-list">
+            <li>Provides the neat, easy-to-read map visuals (both Light and Dark styles) behind the roads and pins.</li>
+            <li>Key tiles for Balanga and Sibacan are pre-saved inside the app so the map loads quickly anywhere.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="tip-box">
+        <strong>Easy Memory Trick — CARTO vs. OpenStreetMap:</strong><br/>
+        <strong>CARTO</strong> is the clean background map picture you see. <strong>OpenStreetMap</strong> gives the app the actual street lines and corners so DALOY can highlight flooded roads and plan detours.
+      </div>
+    </section>
+
+    <!-- SECTION 3 -->
+    <section class="page-break">
+      <h2>3. How Everything Connects (Visual Guides)</h2>
+
+      <!-- SIMPLE FLOW SVG -->
+      <div class="visual-card">
+        <div class="visual-label">Visual 1 — Simple End-to-End Flow</div>
+        <svg viewBox="0 0 840 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Simple 4-step DALOY System Flow">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0369a1"/>
+            </marker>
+          </defs>
+
+          <!-- Box 1 -->
+          <rect x="8" y="18" width="178" height="150" rx="14" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="1.8"/>
+          <text x="97" y="46" text-anchor="middle" fill="#0369a1" font-size="12" font-weight="700">1. ROADSIDE SENSOR</text>
+          <text x="97" y="74" text-anchor="middle" fill="#0f172a" font-size="13.5" font-weight="700">HC-SR04 + ESP32</text>
+          <text x="97" y="100" text-anchor="middle" fill="#475569" font-size="11.5">Measures water every 10s</text>
+          <text x="97" y="120" text-anchor="middle" fill="#475569" font-size="11.5">Flashed via PlatformIO</text>
+          <text x="97" y="144" text-anchor="middle" fill="#0369a1" font-size="11" font-weight="700">LED: 1 blink = Sent</text>
+
+          <line x1="186" y1="93" x2="216" y2="93" stroke="#0369a1" stroke-width="2.2" marker-end="url(#arr)"/>
+          <text x="201" y="81" text-anchor="middle" fill="#0369a1" font-size="10.5" font-weight="700">Wi-Fi</text>
+
+          <!-- Box 2 -->
+          <rect x="222" y="18" width="178" height="150" rx="14" fill="#fff7ed" stroke="#fdba74" stroke-width="1.8"/>
+          <text x="311" y="46" text-anchor="middle" fill="#c2410c" font-size="12" font-weight="700">2. CLOUD DATABASE</text>
+          <text x="311" y="74" text-anchor="middle" fill="#0f172a" font-size="13.5" font-weight="700">Firebase</text>
+          <text x="311" y="100" text-anchor="middle" fill="#475569" font-size="11.5">Verifies sensor identity</text>
+          <text x="311" y="120" text-anchor="middle" fill="#475569" font-size="11.5">Saves latest + history</text>
+          <text x="311" y="144" text-anchor="middle" fill="#c2410c" font-size="11" font-weight="700">Pushes live updates</text>
+
+          <line x1="400" y1="93" x2="430" y2="93" stroke="#0369a1" stroke-width="2.2" marker-end="url(#arr)"/>
+          <text x="415" y="81" text-anchor="middle" fill="#0369a1" font-size="10.5" font-weight="700">Live</text>
+
+          <!-- Box 3 -->
+          <rect x="436" y="18" width="178" height="150" rx="14" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.8"/>
+          <text x="525" y="46" text-anchor="middle" fill="#0f766e" font-size="12" font-weight="700">3. MOBILE APP</text>
+          <text x="525" y="74" text-anchor="middle" fill="#0f172a" font-size="13.5" font-weight="700">Flutter</text>
+          <text x="525" y="100" text-anchor="middle" fill="#475569" font-size="11.5">Decides Safe / Caution /</text>
+          <text x="525" y="118" text-anchor="middle" fill="#475569" font-size="11.5">Not Passable</text>
+          <text x="525" y="144" text-anchor="middle" fill="#0f766e" font-size="11" font-weight="700">Checks freshness + cache</text>
+
+          <line x1="614" y1="93" x2="644" y2="93" stroke="#0369a1" stroke-width="2.2" marker-end="url(#arr)"/>
+
+          <!-- Box 4 -->
+          <rect x="650" y="18" width="182" height="150" rx="14" fill="#eef2ff" stroke="#a5b4fc" stroke-width="1.8"/>
+          <text x="741" y="46" text-anchor="middle" fill="#4338ca" font-size="12" font-weight="700">4. MAP &amp; ROUTES</text>
+          <text x="741" y="74" text-anchor="middle" fill="#0f172a" font-size="13.5" font-weight="700">CARTO + OSM</text>
+          <text x="741" y="100" text-anchor="middle" fill="#475569" font-size="11.5">Color-coded Sibacan roads</text>
+          <text x="741" y="120" text-anchor="middle" fill="#475569" font-size="11.5">Flood-aware detours</text>
+          <text x="741" y="144" text-anchor="middle" fill="#4338ca" font-size="11" font-weight="700">24h / 7d / 30d history</text>
+        </svg>
+      </div>
+
+      <!-- ORIGINAL ARCHITECTURE DIAGRAM -->
+      <div class="visual-card">
+        <div class="visual-label">Visual 2 — Full System Architecture Blueprint</div>
+        <div class="blueprint-box">
+          <img src="assets/system-architecture-diagram.png" alt="DALOY System Architecture Blueprint" />
+        </div>
+        <p style="margin-bottom:8px;"><strong>How to explain this diagram in 3 quick points:</strong></p>
+        <ul class="clean-list">
+          <li><strong>Left (Sensor Layer):</strong> Each sensor works on its own, measures water depth, and sends it over Wi-Fi.</li>
+          <li><strong>Middle (Firebase Cloud):</strong> Verifies that the reading came from a real DALOY sensor, then saves it for both <em>live updates</em> and <em>history charts</em>.</li>
+          <li><strong>Right (Flutter App):</strong> Receives the data, checks if it is recent, classifies road safety, and displays it on the map (with offline backup).</li>
+        </ul>
+
+        <div class="note-box" style="margin: 14px 0 0;">
+          <strong>Updates made since this blueprint was drawn:</strong>
+          <ul class="clean-list" style="margin: 8px 0 0;">
+            <li>Sensor finalized as the <strong>HC-SR04 Ultrasonic</strong> with an external status LED light.</li>
+            <li><strong>CARTO Basemap</strong>, <strong>OpenStreetMap</strong> Sibacan streets, and <strong>flood-aware directions</strong> added to the mobile app.</li>
+            <li>Mobile app uses signed-in user accounts instead of anonymous access.</li>
+            <li>The ESP32 local offline queue shown at bottom-left is a planned field upgrade; in the current demo, if Wi-Fi drops, the sensor automatically retries and resumes live sending once reconnected.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4 -->
+    <section class="page-break">
+      <h2>4. Step-by-Step: From Water to Phone Screen</h2>
+
+      <div class="stage-card">
+        <div class="stage-top">
+          <span class="stage-badge">STEP 1</span>
+          <span class="stage-name">Measuring the Water (3 Independent Sensors)</span>
+        </div>
+        <ul class="clean-list">
+          <li>DALOY uses <strong>3 separate sensor units</strong>—one each for <strong>Point 1, Point 2, and Point 3</strong>.</li>
+          <li>If one sensor loses power or Wi-Fi, <strong>the other two keep working normally</strong>.</li>
+          <li>Every <strong>10 seconds</strong>, the HC-SR04 sends <strong>5 quick sound pings</strong> and chooses the <strong>middle value</strong> to ignore random ripples or stray echoes.</li>
+          <li>If no clear echo comes back, the sensor skips that reading instead of sending fake numbers.</li>
+        </ul>
+        <div class="formula">
+          Water Depth (cm) = Sensor Height Above Road &minus; Measured Distance to Water
+        </div>
+        <p style="margin:0; font-size:13.5px; color:var(--muted);">
+          In our tabletop prototype, the sensor is mounted <strong>30 cm</strong> above the dry road surface.
+        </p>
+      </div>
+
+      <div class="stage-card">
+        <div class="stage-top">
+          <span class="stage-badge">STEP 2</span>
+          <span class="stage-name">Sending Safely to Firebase</span>
+        </div>
+        <ul class="clean-list">
+          <li>The ESP32 checks Wi-Fi, syncs the exact clock time, and signs in with its <strong>own private device account</strong>.</li>
+          <li><strong>Built-in Security:</strong> Sensor 1 can only update Point 1, and phone users have <strong>read-only</strong> access (nobody can fake flood levels from the app).</li>
+          <li>Firebase saves each reading in <strong>two places at once</strong>: one for the live dashboard and one for long-term history charts.</li>
+          <li><strong>Quick LED Check on the Sensor:</strong> <strong>1 blink</strong> = sent successfully; <strong>2 blinks</strong> = failed to send.</li>
+        </ul>
+      </div>
+
+      <div class="stage-card">
+        <div class="stage-top">
+          <span class="stage-badge">STEP 3</span>
+          <span class="stage-name">Deciding Road Passability (Inside Flutter)</span>
+        </div>
+        <ul class="clean-list">
+          <li>The <strong>Flutter app</strong>—not the sensor—decides whether a road is Safe, Caution, or Not Passable.</li>
+          <li>That way, if officials adjust depth cutoffs in Firebase later, <strong>every phone updates right away</strong> without reprogramming any sensors.</li>
+        </ul>
+
+        <table class="status-table">
+          <thead>
+            <tr>
+              <th style="width: 24%;">Status</th>
+              <th>What It Means for Drivers</th>
+              <th style="width: 28%;">Prototype Test Depth*</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge b-safe">Safe</span></td>
+              <td>Passable to all vehicles (motorcycles, cars, trucks)</td>
+              <td>Below <strong>5 cm</strong></td>
+            </tr>
+            <tr>
+              <td><span class="badge b-caution">Caution</span></td>
+              <td>Passable to heavy vehicles only (trucks, buses)</td>
+              <td><strong>5 cm</strong> to under <strong>10 cm</strong></td>
+            </tr>
+            <tr>
+              <td><span class="badge b-danger">Not Passable</span></td>
+              <td>Impassable to all vehicles</td>
+              <td><strong>10 cm</strong> and above</td>
+            </tr>
+            <tr>
+              <td><span class="badge b-stale">Unavailable</span></td>
+              <td>No reading yet — never guessed as Safe</td>
+              <td>Missing / invalid data</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="note-box" style="margin: 12px 0 0;">
+          <strong>*Honest Prototype Note:</strong> The 5 cm and 10 cm limits are small test values made for our tabletop model. The app displays an <strong>"Unofficial thresholds"</strong> note so users know official road closures still come from local authorities (like the DRRMO).
+        </div>
+      </div>
+
+      <!-- STEP 4 + VISUAL DECISION FLOW -->
+      <div class="stage-card page-break">
+        <div class="stage-top">
+          <span class="stage-badge">STEP 4</span>
+          <span class="stage-name">Checking Freshness &amp; Routing Around Floods</span>
+        </div>
+        <ul class="clean-list">
+          <li><strong>Freshness Timer:</strong> DALOY tracks when the water was actually measured. If a sensor stops sending updates, its road automatically turns <strong>Stale (dashed gray)</strong> with a warning so drivers never trust old data.</li>
+          <li><strong>Interactive Map:</strong> Pre-saved <strong>CARTO</strong> background tiles + <strong>OpenStreetMap</strong> Sibacan streets highlight the road around each sensor in Green, Amber, Red, or Dashed Gray.</li>
+          <li><strong>Local Flood-Aware Directions:</strong> Tap a destination and a start point (or tap <strong>Use My GPS</strong>). DALOY computes a route right on the phone, automatically avoiding Red roads and preferring safer streets over Amber stretches.</li>
+          <li><strong>Offline &amp; History:</strong> View <strong>24-hour, 7-day, and 30-day</strong> charts with peak levels. If the phone loses internet, saved readings and bundled map tiles still work with an <em>"Offline — showing saved data"</em> banner.</li>
+        </ul>
+      </div>
+
+      <div class="visual-card">
+        <div class="visual-label">Visual 3 — How the App Decides Road Colors &amp; Detours</div>
+        <svg viewBox="0 0 840 245" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Decision Flow for Freshness, Passability, and Rerouting">
+          <defs>
+            <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+            </marker>
+          </defs>
+
+          <!-- Left Box -->
+          <rect x="10" y="76" width="190" height="86" rx="12" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="1.6"/>
+          <text x="105" y="106" text-anchor="middle" fill="#0369a1" font-size="13" font-weight="700">Is Reading Recent?</text>
+          <text x="105" y="128" text-anchor="middle" fill="#475569" font-size="11.5">Checked live by the</text>
+          <text x="105" y="145" text-anchor="middle" fill="#475569" font-size="11.5">app's freshness timer</text>
+
+          <!-- Arrows -->
+          <line x1="200" y1="98" x2="264" y2="36" stroke="#15803d" stroke-width="1.8" marker-end="url(#arr2)"/>
+          <line x1="200" y1="112" x2="264" y2="94" stroke="#b45309" stroke-width="1.8" marker-end="url(#arr2)"/>
+          <line x1="200" y1="126" x2="264" y2="152" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#arr2)"/>
+          <line x1="200" y1="142" x2="264" y2="210" stroke="#64748b" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#arr2)"/>
+
+          <!-- Middle Statuses -->
+          <rect x="270" y="12" width="230" height="46" rx="10" fill="#dcfce7" stroke="#86efac" stroke-width="1.5"/>
+          <text x="385" y="33" text-anchor="middle" fill="#14532d" font-size="13" font-weight="700">SAFE (Under 5 cm)</text>
+          <text x="385" y="50" text-anchor="middle" fill="#166534" font-size="11">Green road • All vehicles</text>
+
+          <rect x="270" y="70" width="230" height="46" rx="10" fill="#fef3c7" stroke="#fcd34d" stroke-width="1.5"/>
+          <text x="385" y="91" text-anchor="middle" fill="#78350f" font-size="13" font-weight="700">CAUTION (5 to &lt; 10 cm)</text>
+          <text x="385" y="108" text-anchor="middle" fill="#92400e" font-size="11">Amber road • Heavy vehicles only</text>
+
+          <rect x="270" y="128" width="230" height="46" rx="10" fill="#fee2e2" stroke="#fca5a5" stroke-width="1.5"/>
+          <text x="385" y="149" text-anchor="middle" fill="#7f1d1d" font-size="13" font-weight="700">NOT PASSABLE (10+ cm)</text>
+          <text x="385" y="166" text-anchor="middle" fill="#991b1b" font-size="11">Red road • Closed to all vehicles</text>
+
+          <rect x="270" y="186" width="230" height="46" rx="10" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+          <text x="385" y="207" text-anchor="middle" fill="#334155" font-size="13" font-weight="700">STALE / UNAVAILABLE</text>
+          <text x="385" y="224" text-anchor="middle" fill="#64748b" font-size="11">Dashed gray • Outdated or missing</text>
+
+          <!-- Arrows to Actions -->
+          <line x1="500" y1="35" x2="546" y2="35" stroke="#475569" stroke-width="1.6" marker-end="url(#arr2)"/>
+          <line x1="500" y1="93" x2="546" y2="93" stroke="#475569" stroke-width="1.6" marker-end="url(#arr2)"/>
+          <line x1="500" y1="151" x2="546" y2="151" stroke="#475569" stroke-width="1.6" marker-end="url(#arr2)"/>
+          <line x1="500" y1="209" x2="546" y2="209" stroke="#475569" stroke-width="1.6" marker-end="url(#arr2)"/>
+
+          <!-- Right Actions -->
+          <rect x="552" y="12" width="278" height="46" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+          <text x="691" y="39" text-anchor="middle" fill="#1e293b" font-size="12.5" font-weight="600">Used normally for directions</text>
+
+          <rect x="552" y="70" width="278" height="46" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+          <text x="691" y="97" text-anchor="middle" fill="#1e293b" font-size="12.5" font-weight="600">App prefers a safer street instead</text>
+
+          <rect x="552" y="128" width="278" height="46" rx="10" fill="#ffffff" stroke="#fca5a5" stroke-width="1.5"/>
+          <text x="691" y="149" text-anchor="middle" fill="#991b1b" font-size="12.5" font-weight="700">Blocked — App reroutes around it</text>
+          <text x="691" y="166" text-anchor="middle" fill="#64748b" font-size="10.5">(Warns clearly if all roads are flooded)</text>
+
+          <rect x="552" y="186" width="278" height="46" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+          <text x="691" y="213" text-anchor="middle" fill="#1e293b" font-size="12.5" font-weight="600">Shows an explicit safety warning</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- SECTION 5: DEMO SCRIPT -->
+    <section class="page-break">
+      <h2>5. 5-Minute Live Capstone Demo Guide</h2>
+
+      <h3>Quick Setup Checklist (15 Minutes Before Demo)</h3>
+      <ul class="checklist">
+        <li><span class="box-icon"></span><span><strong>Wi-Fi / Hotspot ON:</strong> Matches the Wi-Fi name and password on the ESP32.</span></li>
+        <li><span class="box-icon"></span><span><strong>Sensors Powered:</strong> Plugged into USB power or power bank; keep wires dry.</span></li>
+        <li><span class="box-icon"></span><span><strong>LED Blinking Once:</strong> 1 quick blink every ~10 seconds confirms live uploads.</span></li>
+        <li><span class="box-icon"></span><span><strong>Water Test Ready:</strong> Container or flat test card ready under the HC-SR04.</span></li>
+        <li><span class="box-icon"></span><span><strong>Phone Ready:</strong> Charged, bright screen, Do Not Disturb ON, DALOY app open.</span></li>
+        <li><span class="box-icon"></span><span><strong>Laptop Backup:</strong> Firebase open in case panelists ask to see live cloud numbers.</span></li>
+      </ul>
+
+      <h3>Step-by-Step Demo Script</h3>
+
+      <div class="script-card">
+        <div class="script-head">
+          <span class="script-title">Part 1 — Show the Sensor Hardware</span>
+          <span class="time-pill">~1 min</span>
+        </div>
+        <div class="do-line"><strong>Do:</strong> Point to the mounted ESP32 + HC-SR04 unit above your dry road model and wait for 1 LED blink.</div>
+        <div class="say-box">
+          <strong>Say:</strong>
+          <ul>
+            <li>"This is one of DALOY's independent sensor units using an <strong>HC-SR04 ultrasonic sensor</strong> and an <strong>ESP32</strong> board programmed with <strong>PlatformIO</strong>."</li>
+            <li>"Every 10 seconds, it sends 5 sound waves, picks the middle value to avoid errors, and calculates water depth without touching the water."</li>
+            <li>"That single blink on the LED confirms the reading just reached <strong>Firebase</strong>."</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="script-card">
+        <div class="script-head">
+          <span class="script-title">Part 2 — Show Live Color Changes</span>
+          <span class="time-pill">~1 min</span>
+        </div>
+        <div class="do-line"><strong>Do:</strong> Show <strong>Safe (Green)</strong> while dry. Slowly add water (or raise a flat board under the sensor) past 5 cm and 10 cm.</div>
+        <div class="say-box">
+          <strong>Say:</strong>
+          <ul>
+            <li>"The sensor only sends raw centimeters to Firebase. Our <strong>Flutter</strong> app decides the status live."</li>
+            <li>"As the water rises, you can see the road switch to <strong>Caution</strong> for heavy vehicles only, and now <strong>Not Passable</strong> in red."</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="script-card">
+        <div class="script-head">
+          <span class="script-title">Part 3 — Show Automatic Flood Rerouting</span>
+          <span class="time-pill">~1.5 min</span>
+        </div>
+        <div class="do-line"><strong>Do:</strong> Tap a Destination and Start point across the monitored road. Trigger a <strong>Not Passable</strong> reading and let the route redraw live.</div>
+        <div class="say-box">
+          <strong>Say:</strong>
+          <ul>
+            <li>"The map background comes from <strong>CARTO Basemap</strong>, and the Sibacan street network comes from <strong>OpenStreetMap</strong> saved right inside the phone."</li>
+            <li>"Because this street just turned <strong>Not Passable</strong>, DALOY automatically rerouted us to an open road—no paid Google Maps API needed."</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="script-card">
+        <div class="script-head">
+          <span class="script-title">Part 4 — Show History Trends</span>
+          <span class="time-pill">~45 sec</span>
+        </div>
+        <div class="do-line"><strong>Do:</strong> Tap the <strong>History</strong> tab on the bottom dock and switch between <strong>24H / 7D / 30D</strong>.</div>
+        <div class="say-box">
+          <strong>Say:</strong>
+          <ul>
+            <li>"Firebase keeps a separate history log so users and researchers can check peak water levels and see whether the flood is rising or going down."</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="script-card">
+        <div class="script-head">
+          <span class="script-title">Part 5 — Show Offline &amp; Safety Features</span>
+          <span class="time-pill">~45 sec</span>
+        </div>
+        <div class="do-line"><strong>Do:</strong> Turn on Airplane Mode (or unplug one sensor) to show the <strong>Offline banner</strong> and <strong>Stale</strong> status.</div>
+        <div class="say-box">
+          <strong>Say:</strong>
+          <ul>
+            <li>"Even when mobile signal drops during a storm, the pre-saved map and cached readings still open with a clear offline notice."</li>
+            <li>"And if a sensor stops reporting, DALOY marks it <strong>Stale</strong> in dashed gray so it never falsely tells a driver a flooded road is Safe."</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 6: Q&A -->
+    <section class="page-break">
+      <h2>6. Easy Answers to Common Panel Questions</h2>
+
+      <div class="qa-card">
+        <div class="qa-q">1. "Why use an HC-SR04 ultrasonic sensor instead of a submerged sensor?"</div>
+        <ul class="clean-list">
+          <li>It sits above the water and measures using sound waves, so it <strong>never touches dirty floodwater or debris</strong>.</li>
+          <li>For full-scale outdoor use later, it can be swapped for a waterproof ultrasonic module without changing the app or cloud.</li>
+        </ul>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-q">2. "Why does the Flutter app decide Safe/Caution/Not Passable instead of the ESP32?"</div>
+        <ul class="clean-list">
+          <li>If officials change the water-depth rules in Firebase, <strong>every phone updates immediately</strong>.</li>
+          <li>No one has to physically climb up and reprogram every sensor on the street.</li>
+        </ul>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-q">3. "Why does the app say 'Unofficial thresholds'?"</div>
+        <ul class="clean-list">
+          <li>Our prototype uses small test levels (5 cm and 10 cm) made for a tabletop demo.</li>
+          <li>Showing that label keeps the system honest and safe—official road closures belong to local authorities like the DRRMO.</li>
+        </ul>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-q">4. "What if one sensor breaks or loses Wi-Fi?"</div>
+        <ul class="clean-list">
+          <li>All 3 sensors run independently, so <strong>the other 2 keep working normally</strong>.</li>
+          <li>The silent sensor automatically turns <strong>Stale (dashed gray)</strong> on the app so users know it is not live.</li>
+        </ul>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-q">5. "What if the user's phone has no internet during a storm?"</div>
+        <ul class="clean-list">
+          <li>The phone displays its saved readings from local cache along with pre-bundled <strong>CARTO</strong> and <strong>OpenStreetMap</strong> map data.</li>
+          <li>An offline banner stays visible, and aged readings turn <strong>Stale</strong> automatically.</li>
+        </ul>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-q">6. "How does rerouting work without paying for Google Maps?"</div>
+        <ul class="clean-list">
+          <li>Sibacan's streets from <strong>OpenStreetMap</strong> are stored right inside the Flutter app.</li>
+          <li>The phone computes the shortest open path locally—making detours fast, free, and offline-ready.</li>
+        </ul>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-q">7. "What is the difference between OpenStreetMap and CARTO?"</div>
+        <ul class="clean-list">
+          <li><strong>CARTO</strong> gives the clean visual map background (Light and Dark styles).</li>
+          <li><strong>OpenStreetMap</strong> gives the actual street lines and corners used for highlighting flooded roads and planning detours.</li>
+        </ul>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-q">8. "Can someone fake flood readings from their phone?"</div>
+        <ul class="clean-list">
+          <li>No. Each sensor has its own private Firebase login and can only update its own assigned location.</li>
+          <li>Regular app users only have <strong>read-only</strong> permission.</li>
+        </ul>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-q">9. "How do you avoid false flood alerts from water ripples?"</div>
+        <ul class="clean-list">
+          <li>Each reading takes <strong>5 quick pings</strong> and picks the <strong>middle value</strong>, automatically ignoring sudden glitches or stray echoes.</li>
+        </ul>
+      </div>
+
+      <div class="qa-card">
+        <div class="qa-q">10. "Why use Firebase instead of building a custom backend server?"</div>
+        <ul class="clean-list">
+          <li>Firebase pushes live updates to phones in seconds, includes built-in security and offline caching, and requires no separate server maintenance.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- SECTION 7: GLOSSARY & CREDITS -->
+    <section class="page-break">
+      <h2>7. Mini Glossary (Quick Reminders)</h2>
+      <div class="glossary-grid">
+        <div class="gloss-card">
+          <strong>HC-SR04 Ultrasonic</strong>
+          Non-contact water sensor that measures distance using sound waves.
+        </div>
+        <div class="gloss-card">
+          <strong>ESP32</strong>
+          Small computer board with built-in Wi-Fi that runs each sensor unit.
+        </div>
+        <div class="gloss-card">
+          <strong>PlatformIO</strong>
+          Computer tool used to write and upload code onto the ESP32.
+        </div>
+        <div class="gloss-card">
+          <strong>Firebase</strong>
+          Cloud database that stores readings and sends live updates to phones.
+        </div>
+        <div class="gloss-card">
+          <strong>Flutter</strong>
+          Framework used to build the DALOY mobile application.
+        </div>
+        <div class="gloss-card">
+          <strong>CARTO Basemap</strong>
+          Clean background map images (Light and Dark styles).
+        </div>
+        <div class="gloss-card">
+          <strong>OpenStreetMap</strong>
+          Open street data providing Sibacan's road shapes and intersections.
+        </div>
+        <div class="gloss-card">
+          <strong>Freshness (Current vs. Stale)</strong>
+          Shows whether a sensor reading is recent enough to trust right now.
+        </div>
+        <div class="gloss-card">
+          <strong>Median Filter</strong>
+          Picking the middle value out of 5 pings so random ripples do not skew the depth.
+        </div>
+        <div class="gloss-card">
+          <strong>Offline Cache</strong>
+          Saved copy of map tiles and recent readings kept on the phone when signal drops.
+        </div>
+      </div>
+
+      <footer class="credits">
+        <div>
+          <strong>Research Team:</strong><br/>
+          Sofia Gavreel L. Navarro • Anica Morell P. Panganiban • Charmelle B. Servera<br/><br/>
+          <strong>Research Adviser:</strong> Mary Vi Dela Cruz
+        </div>
+        <div>
+          <strong>Development Team:</strong><br/>
+          Josh Ryle R. Santeno • Wren Daniel C. Tulio • Kherbin Clloyde B. Buenaventura<br/><br/>
+          <strong>School:</strong> Balanga City National Science High School
+        </div>
+      </footer>
+    </section>
+
+  </main>
+</body>
+</html>
